@@ -50,9 +50,9 @@ const SEMANA = {
           texto: 'Outer Nayos, Mount Balrior y Nexus of Eternity: participá en las Convergencias semanales.',
         },
         {
-          id: 'fractal-fighter',
+          id: 'fractales',
           emoji: '🌀',
-          titulo: 'Fractal Fighter',
+          titulo: 'Fractales',
           texto: 'Completá el nivel 25 para ganar caches y logros semanales.',
         },
         {
@@ -62,10 +62,10 @@ const SEMANA = {
           texto: 'Incursiones y 3 mapas que rotan: completá las incursiones y las rutas.',
         },
         {
-          id: 'misiones-gremio',
+          id: 'misiones-clan',
           emoji: '🏰',
-          titulo: 'Misiones de gremio',
-          texto: 'Nuevas misiones aleatorias y recompensas para el gremio.',
+          titulo: 'Misiones del Clan',
+          texto: 'Nuevas misiones aleatorias y recompensas para el Clan.',
         },
         {
           id: 'jade-treasure',
@@ -100,7 +100,7 @@ const SEMANA = {
           id: 'tiempo',
           emoji: '🐉',
           titulo: 'Si te queda tiempo',
-          texto: 'Raids, Fractal Fighter, Convergences, Rift Hunting y Jade Treasure Recovery.',
+          texto: 'Raids, Fractales, Convergences, Rift Hunting y Jade Treasure Recovery.',
         },
         {
           id: 'gastar',
@@ -131,9 +131,9 @@ const SEMANA = {
       tope: 5,
     },
     {
-      id: 'dugan-wvw',
+      id: 'dugan-mvm',
       nombre: 'Dugan',
-      texto: 'WvW',
+      texto: 'MvM',
       tope: 5,
     },
     {

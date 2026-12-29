@@ -167,6 +167,29 @@ export function nextWeekdayAt(from, weekDay, hour, minute) {
   throw new Error('No se encontró el próximo día pedido');
 }
 
+/** Fila de banderas con la hora real en cada zona (respeta horario de verano). */
+export function flagRow(unixSeconds) {
+  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) throw new Error('Unix inválido');
+  const date = new Date(Math.floor(unixSeconds) * 1000);
+  const format = (timeZone) => new Intl.DateTimeFormat('es-AR', {
+    timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+  const parts = [
+    `(🇺🇸 ${format('America/Los_Angeles')})`,
+    `(🇲🇽 ${format('America/Mexico_City')})`,
+    `(🇨🇴 ${format('America/Bogota')})`,
+  ];
+  const argentina = format('America/Argentina/Buenos_Aires');
+  const chile = format('America/Santiago');
+  if (argentina === chile) parts.push(`(🇦🇷🇨🇱 ${argentina})`);
+  else parts.push(`(🇦🇷 ${argentina})`, `(🇨🇱 ${chile})`);
+  parts.push(`(🇪🇸 ${format('Europe/Madrid')})`);
+  return parts.join(' ');
+}
+
 function resetAt(scheduledAt) {
   const scheduled = toDate(scheduledAt);
   return new Date(atUtc(
@@ -217,7 +240,7 @@ function includeSection(section, data, at) {
   return true;
 }
 
-/** Arma el embed de «Semana nueva» con todas las secciones y los resets de WvW. */
+/** Arma el embed de «Semana nueva» con todas las secciones y los resets de MvM. */
 export function buildWeeklyNewEmbed(scheduledAt, data) {
   if (!data?.semana || !data?.iconos || !data?.festivales) {
     throw new Error('Faltan datos: semana, iconos y festivales');
@@ -233,8 +256,8 @@ export function buildWeeklyNewEmbed(scheduledAt, data) {
   const euUnix = Math.floor(eu.getTime() / 1000);
   const naUnix = Math.floor(na.getTime() / 1000);
   const description = [
-    `Se reiniciaron el reset de ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')}).`,
-    `Resets de WvW: EU ${week.resets.eu} → ${discordTimestamp(euUnix, 'F')} (${discordTimestamp(euUnix, 'R')}) · NA ${week.resets.na} → ${discordTimestamp(naUnix, 'F')} (${discordTimestamp(naUnix, 'R')})`,
+    `Reset: ${flagRow(resetUnix)} · ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')})`,
+    `Resets de MvM (Jefes Mundiales): EU ${week.resets.eu} → ${discordTimestamp(euUnix, 'F')} (${discordTimestamp(euUnix, 'R')}) · NA ${week.resets.na} → ${discordTimestamp(naUnix, 'F')} (${discordTimestamp(naUnix, 'R')})`,
   ].join('\n');
 
   const fields = week.secciones
@@ -269,7 +292,10 @@ export function buildWeeklyCloseEmbed(scheduledAt, data) {
   if (!week) throw new Error('Falta la semana «weekly-close» en datos/semana.json');
 
   const resetUnix = Math.floor(reset.getTime() / 1000);
-  const description = `Antes del reset de ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')}), no te olvides de:`;
+  const description = [
+    `Reset: ${flagRow(resetUnix)} · ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')})`,
+    'Antes del reset, no te olvides de:',
+  ].join('\n');
 
   return {
     title: '🔮 Se cierra la semana',

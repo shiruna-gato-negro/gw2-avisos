@@ -15,6 +15,7 @@ import {
   COLOR_SEMANA_NUEVA,
   decidePublish,
   discordTimestamp,
+  flagRow,
   forcedDue,
   FOOTER,
   LIMITS,
@@ -148,16 +149,17 @@ test('el embed de semana nueva tiene color dorado, thumbnail oficial y footer Ar
   assert.match(embed.thumbnail.url, /^https:\/\/render\.guildwars2\.com\//);
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'F')));
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'R')));
-  assert.match(embed.description, /Resets de WvW/);
+  assert.match(embed.description, /Resets de MvM/);
+  assert.match(embed.description, /Jefes Mundiales/);
   assert.deepEqual(
     embed.fields.map((field) => field.name),
     [
       '🔮 Wizard\'s Vault',
       '🐉 Raids',
       '🧭 Convergences',
-      '🌀 Fractal Fighter',
+      '🌀 Fractales',
       '⚔️ Rift Hunting',
-      '🏰 Misiones de gremio',
+      '🏰 Misiones del Clan',
       '🐲 Jade Treasure Recovery',
       '🛒 Vendedores semanales',
       '🎄 Festival',
@@ -186,6 +188,44 @@ test('el embed de cierre tiene color violeta y las 3 secciones', () => {
       '🛒 Gastá antes de que se renueve',
     ],
   );
+});
+
+test('fila de banderas del reset 2027-01-04 07:30 UTC', () => {
+  assert.equal(flagRow(1799047800), '(🇺🇸 23:30) (🇲🇽 01:30) (🇨🇴 02:30) (🇦🇷🇨🇱 04:30) (🇪🇸 08:30)');
+  const embed = buildEmbed('weekly-close', CLOSE, data);
+  const escaped = flagRow(1799047800).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.match(embed.description, new RegExp(escaped));
+  assert.match(embed.description, new RegExp(discordTimestamp(1799047800, 'F')));
+  assert.match(embed.description, new RegExp(discordTimestamp(1799047800, 'R')));
+});
+
+test('Chile se separa de Argentina si la hora difiere', () => {
+  const row = flagRow(Math.floor(Date.parse('2027-06-01T12:00:00.000Z') / 1000));
+  assert.equal(row, '(🇺🇸 05:00) (🇲🇽 06:00) (🇨🇴 07:00) (🇦🇷 09:00) (🇨🇱 08:00) (🇪🇸 14:00)');
+});
+
+test('vocabulario clan/MvM/Fractales/Jefes Mundiales/Raids', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  const json = JSON.stringify(embed);
+  assert.ok(json.includes('Misiones del Clan'));
+  assert.ok(json.includes('Fractales'));
+  assert.ok(json.includes('Jefes Mundiales'));
+  assert.ok(json.includes('MvM'));
+  assert.ok(json.includes('Raids'));
+  assert.ok(!json.includes('gremio'));
+  assert.ok(!json.includes('WvW'));
+  assert.ok(!json.includes('Fractal Fighter'));
+});
+
+test('sin ===== ni pings en los avisos', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  assert.ok(!JSON.stringify(embed).includes('====='));
+  assert.ok(!embed.description.includes('@everyone'));
+  assert.ok(!embed.description.includes('@here'));
+  const close = buildEmbed('weekly-close', CLOSE, data);
+  assert.ok(!JSON.stringify(close).includes('====='));
+  assert.ok(!close.description.includes('@everyone'));
+  assert.ok(!close.description.includes('@here'));
 });
 
 test('sin festival no aparece la sección de festival', () => {
@@ -287,9 +327,9 @@ test('los datos de iconos, semana y festivales están completos', () => {
     'wizards-vault',
     'raids',
     'convergences',
-    'fractal-fighter',
+    'fractales',
     'rift-hunting',
-    'misiones-gremio',
+    'misiones-clan',
     'jade-treasure',
   ]);
   assert.ok(newIds.includes('vendedores'));
@@ -299,7 +339,7 @@ test('los datos de iconos, semana y festivales están completos', () => {
   const caps = new Map(semana.vendedores.map((vendor) => [vendor.id, vendor.tope]));
   assert.equal(caps.get('buy-4373'), 10);
   assert.equal(caps.get('manfred-raids'), 15);
-  assert.equal(caps.get('dugan-wvw'), 5);
+  assert.equal(caps.get('dugan-mvm'), 5);
   assert.equal(caps.get('gharr'), 42);
 
   const festivales = JSON.parse(readFileSync(path.join(ROOT, 'datos/festivales.json'), 'utf8'));
@@ -377,7 +417,8 @@ test('forcedDue arma el embed de la semana en curso', () => {
   const next = forcedDue('weekly-new', FORCED_NOW, data);
   assert.equal(next.id, 'weekly-new');
   assert.equal(next.key, 'weekly-new:2027-01-04');
-  assert.match(next.embed.description, /Resets de WvW/);
+  assert.match(next.embed.description, /Resets de MvM/);
+  assert.match(next.embed.description, /Jefes Mundiales/);
 });
 
 test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) => {

@@ -9,8 +9,8 @@ guardado en el secreto `DISCORD_WEBHOOK_AVISOS`.
 
 | Cuándo (UTC) | Embed |
 |---|---|
-| Lunes 00:00 | «Se cierra la semana»: 3 fields — Reclamá (Wizard's Vault), Si te queda tiempo (raids, Fractal Fighter, Convergences, Rift Hunting, Jade Treasure Recovery) y Gastá antes de que se renueve (monedas y tréboles con tope). Antes del reset de ese lunes 07:30. |
-| Lunes 07:35 | «Semana nueva»: todas las secciones del reset (Wizard's Vault, Raids, Convergences, Fractal Fighter, Rift Hunting, Misiones de gremio, Jade Treasure Recovery, Vendedores semanales y Festival, si hay uno en curso) más los resets de WvW EU (viernes 18:00 UTC) y NA (sábado 02:00 UTC). |
+| Lunes 00:00 | «Se cierra la semana»: 3 fields — Reclamá (Wizard's Vault), Si te queda tiempo (Raids, Fractales, Convergences, Rift Hunting, Jade Treasure Recovery) y Gastá antes de que se renueve (monedas y tréboles con tope). Antes del reset de ese lunes 07:30. |
+| Lunes 07:35 | «Semana nueva»: todas las secciones del reset (Wizard's Vault, Raids, Convergences, Fractales, Rift Hunting, Misiones del Clan, Jade Treasure Recovery, Vendedores semanales y Festival, si hay uno en curso) más los resets de MvM (Jefes Mundiales) EU (viernes 18:00 UTC) y NA (sábado 02:00 UTC). |
 
 Las horas del código están en UTC. Los embeds usan marcas de tiempo de Discord
 `<t:UNIX:F>` y `<t:UNIX:R>`, así cada jugador ve la hora en su zona.
@@ -20,16 +20,19 @@ Las horas del código están en UTC. Los embeds usan marcas de tiempo de Discord
 - Un embed por aviso, con color propio: **semana nueva** dorado `#C8A24A`;
   **se cierra la semana** violeta `#5B4B8A`.
 - Título con 1 emoji. Las secciones son fields, cada uno con su emoji:
-  `🔮` Wizard's Vault · `🐉` Raids · `🧭` Convergences · `🌀` Fractal Fighter ·
-  `⚔️` Rift Hunting · `🏰` Misiones de gremio · `🐲` Jade Treasure Recovery ·
+  `🔮` Wizard's Vault · `🐉` Raids · `🧭` Convergences · `🌀` Fractales ·
+  `⚔️` Rift Hunting · `🏰` Misiones del Clan · `🐲` Jade Treasure Recovery ·
   `🛒` Vendedores · `🎄` Festival.
 - Thumbnail: ícono oficial de la API (`render.guildwars2.com`).
 - Footer obligatorio, con el texto completo de ArenaNet
   («Avisos GW2 · Gato Negro — © ArenaNet LLC. ... All other trademarks are the
   property of their respective owners.»).
-- Límites de Discord respetados y testeados: título 256, descripción 4096,
-  field 1024, total 6000. El payload es
-  `{ embeds: [embed], allowed_mentions: { parse: [] } }`.
+- Fila de banderas en cada horario con la hora real en 🇺🇸 🇲🇽 🇨🇴 🇦🇷🇨🇱 🇪🇸
+  (y separa 🇦🇷 y 🇨🇱 si difieren), calculada con `Intl.DateTimeFormat` y zonas
+  reales, más `<t:UNIX:F>` y `<t:UNIX:R>`. Sin separadores «=====» ni
+  `@everyone`/`@here`.
+- Vocabulario para el público hispano: «clan», «MvM», Fractales, Jefes Mundiales,
+  Raids (nunca «gremio» ni «WvW»).
 - `validateMessage` valida el embed (no texto): sin pings, footer exacto, solo
   los emojis de la lista y los límites. Si algo falla, no se publica.
 
