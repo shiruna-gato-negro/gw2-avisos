@@ -42,8 +42,8 @@ async function publish(state, due, now, statePath, webhook, force) {
 
   try {
     await postMessage(webhook, buildPayload(due.embed));
-  } catch {
-    console.error('No se pudo publicar el aviso. Revisá el webhook y la red.');
+  } catch (error) {
+    console.error(`No se pudo publicar el aviso: ${error.message}`);
     process.exit(1);
   }
 
