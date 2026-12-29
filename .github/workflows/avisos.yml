@@ -11,6 +11,14 @@ on:
         description: 'Solo imprimir el mensaje (sin publicar)'
         type: boolean
         default: true
+      forzar:
+        description: 'Forzar un aviso para la semana en curso'
+        type: choice
+        options:
+          - none
+          - weekly-close
+          - weekly-new
+        default: none
 
 permissions:
   contents: write
@@ -32,7 +40,9 @@ jobs:
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
-          if [ "${{ github.event.inputs.seco }}" = "true" ]; then
+          if [ "${{ github.event.inputs.forzar }}" != "none" ]; then
+            node src/cli.js --forza="${{ github.event.inputs.forzar }}"
+          elif [ "${{ github.event.inputs.seco }}" = "true" ]; then
             node src/cli.js --seco
           else
             node src/cli.js

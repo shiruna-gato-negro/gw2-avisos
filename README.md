@@ -9,7 +9,7 @@ en el secreto `DISCORD_WEBHOOK_AVISOS`.
 
 | Cuándo (UTC) | Mensaje |
 |---|---|
-| Domingo 00:00 | «Se cierra la semana»: Wizard's Vault semanal, raids, Fractal Fighter, misiones de gremio y vendedores semanales, antes del reset de lunes 07:35. |
+| Lunes 00:00 | «Se cierra la semana»: Wizard's Vault semanal, raids, Fractal Fighter, misiones de gremio, vendedores semanales, Convergences y Rift Hunting, antes del reset de ese lunes 07:30. |
 | Lunes 07:35 | «Semana nueva»: lo que se reinició y los próximos resets de WvW (EU viernes 18:00 UTC y NA sábado 02:00 UTC). |
 
 Las horas del código están en UTC. El mensaje usa marcas de tiempo de Discord
@@ -38,6 +38,13 @@ npm run seco -- --now=2026-12-27T00:00:00Z
 
 La primera prueba puede ser un *Run workflow* manual con `seco` marcado para
 ver el texto sin publicar; después, sin la casilla, para publicar de verdad.
+
+### Forzar un aviso
+
+En *Run workflow* manual, seteá `forzar` en `weekly-close` o `weekly-new`
+(`seco` en false): el CLI arma ese aviso para la semana en curso (lunes UTC),
+lo publica y lo marca en `state.json`; si ya está publicado, no duplica.
+Local: `node src/cli.js --forza=weekly-close --now=2027-01-06T12:00:00Z`.
 
 ## Reglas del mensaje
 

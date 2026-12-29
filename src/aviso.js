@@ -14,7 +14,7 @@ export const SCHEDULES = Object.freeze([
   Object.freeze({
     id: 'weekly-close',
     title: 'Se cierra la semana',
-    weekDay: 0, // domingo
+    weekDay: 1, // lunes
     hour: 0,
     minute: 0,
     toleranceMinutes: 60,
@@ -29,8 +29,6 @@ export const SCHEDULES = Object.freeze([
   }),
 ]);
 
-const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?/gu;
 
 function toDate(value) {
@@ -123,12 +121,7 @@ export function discordTimestamp(unixSeconds, style = 'F') {
   return `<t:${Math.floor(unixSeconds)}:${style}>`;
 }
 
-export function formatUtcLabel(date) {
-  const d = toDate(date);
-  return `${WEEKDAYS[d.getUTDay()]} ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]} de ${d.getUTCFullYear()} a las ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
-}
-
-function nextWeekdayAt(from, weekDay, hour, minute) {
+export function nextWeekdayAt(from, weekDay, hour, minute) {
   const start = toDate(from);
   for (let i = 0; i < 8; i += 1) {
     const day = addDays(startOfUtc(start), i);
@@ -146,19 +139,26 @@ function nextWeekdayAt(from, weekDay, hour, minute) {
 
 function buildWeeklyCloseMessage(scheduledAt) {
   const scheduled = toDate(scheduledAt);
-  const weeklyNew = SCHEDULES.find((schedule) => schedule.id === 'weekly-new');
-  const reset = nextOccurrence(weeklyNew, addDays(scheduled, 1));
+  const reset = new Date(atUtc(
+    scheduled.getUTCFullYear(),
+    scheduled.getUTCMonth() + 1,
+    scheduled.getUTCDate(),
+    7,
+    30,
+  ));
   const unix = Math.floor(reset.getTime() / 1000);
 
   return [
     '🌙 Se cierra la semana',
     '',
-    `Antes del reset de ${discordTimestamp(unix, 'F')} (${discordTimestamp(unix, 'R')}), reuní:`,
+    `Antes del reset de ${discordTimestamp(unix, 'F')} (${discordTimestamp(unix, 'R')}), no te olvides de:`,
     '• Wizard\'s Vault semanal',
     '• Raids (alas y encuentros)',
     '• Fractal Fighter',
     '• Misiones de gremio',
     '• Vendedores semanales',
+    '• Convergences',
+    '• Rift Hunting',
     '',
     '¡Aprovechá la noche! ⚔️',
   ].join('\n');
@@ -227,6 +227,26 @@ export function decidePublish(now, state = { published: {} }) {
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0] ?? null;
 
   return due;
+}
+
+/** Aviso forzado para la semana en curso (lunes UTC actual), sin esperar el cron. */
+export function forcedDue(scheduleId, now = new Date()) {
+  const schedule = SCHEDULES.find((item) => item.id === scheduleId);
+  if (!schedule) throw new Error(`Schedule desconocido: ${scheduleId}`);
+  const monday = mondayOfWeek(toDate(now));
+  const anchor = new Date(atUtc(
+    monday.getUTCFullYear(),
+    monday.getUTCMonth() + 1,
+    monday.getUTCDate(),
+    schedule.hour,
+    schedule.minute,
+  ));
+  return {
+    id: schedule.id,
+    key: scheduleKey(schedule, anchor),
+    scheduledAt: anchor.toISOString(),
+    message: buildMessage(schedule.id, anchor),
+  };
 }
 
 export function markPublished(state, due, now = new Date()) {
