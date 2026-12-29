@@ -144,7 +144,7 @@ test('el embed de semana nueva tiene color dorado, thumbnail oficial y footer Ar
   const embed = buildEmbed('weekly-new', MON, data);
   assert.equal(embed.color, COLOR_SEMANA_NUEVA);
   assert.equal(embed.title, '⚔️ Semana nueva');
-  assert.equal(embed.footer, FOOTER);
+  assert.equal(embed.footer.text, FOOTER);
   assert.match(embed.thumbnail.url, /^https:\/\/render\.guildwars2\.com\//);
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'F')));
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'R')));
@@ -175,7 +175,7 @@ test('el embed de cierre tiene color violeta y las 3 secciones', () => {
   const embed = buildEmbed('weekly-close', CLOSE, data);
   assert.equal(embed.color, COLOR_SEMANA_CERRADA);
   assert.equal(embed.title, '🔮 Se cierra la semana');
-  assert.equal(embed.footer, FOOTER);
+  assert.equal(embed.footer.text, FOOTER);
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'R')));
   assert.deepEqual(

@@ -254,7 +254,7 @@ export function buildWeeklyNewEmbed(scheduledAt, data) {
     color: COLOR_SEMANA_NUEVA,
     fields,
     thumbnail: { url: icon.url },
-    footer: FOOTER,
+    footer: { text: FOOTER },
   };
 }
 
@@ -280,7 +280,7 @@ export function buildWeeklyCloseEmbed(scheduledAt, data) {
       value: section.texto,
     })),
     thumbnail: { url: data.iconos.iconos['trefebol-mistico']?.url ?? data.iconos.iconos['moneda-mistica']?.url },
-    footer: FOOTER,
+    footer: { text: FOOTER },
   };
 }
 
