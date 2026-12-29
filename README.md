@@ -10,7 +10,7 @@ guardado en el secreto `DISCORD_WEBHOOK_AVISOS`.
 | Cuándo (UTC) | Embed |
 |---|---|
 | Lunes 00:00 | «Se cierra la semana»: 3 fields — Reclamá (Wizard's Vault), Si te queda tiempo (Raids, Fractales, Convergences, Rift Hunting, Jade Treasure Recovery) y Gastá antes de que se renueve (monedas y tréboles con tope). Antes del reset de ese lunes 07:30. |
-| Lunes 07:35 | «Semana nueva»: todas las secciones del reset (Wizard's Vault, Raids, Convergences, Fractales, Rift Hunting, Misiones del Clan, Jade Treasure Recovery, Vendedores semanales y Festival, si hay uno en curso) más los resets de MvM (Jefes Mundiales) EU (viernes 18:00 UTC) y NA (sábado 02:00 UTC). |
+| Lunes 07:35 | «Semana nueva»: todas las secciones del reset (Wizard's Vault, Raids, Convergences, Fractales, Rift Hunting, Misiones del Clan, End of Dragons, Tréboles místicos (por semana), Otros vendedores, MvM, Wintersday, si hay uno en curso) más el reset semanal con la fila de banderas. |
 
 Las horas del código están en UTC. Los embeds usan marcas de tiempo de Discord
 `<t:UNIX:F>` y `<t:UNIX:R>`, así cada jugador ve la hora en su zona.
@@ -45,7 +45,8 @@ yo, no el Action):
   Moneda mística (19976) y Reconocimiento astral / Wizard's Vault (63), con la
   API `?lang=es`. Toda URL empieza con `https://render.guildwars2.com/`.
 - `datos/semana.json`: el contenido de la sección «Weekly reset» (Wiki
-  `Server_reset`) y los vendedores con topes.
+  `Server_reset`) y los vendedores con topes. Fuente de los textos:
+  https://wiki.guildwars2.com/wiki/Server_reset y la página de Mystic Clover.
 - `datos/festivales.json`: el festival en curso y su fin. Hoy Wintersday hasta
   2027-01-05; si no hay festival, la sección no aparece.
 

@@ -98,8 +98,8 @@ test('a las 07:35 del lunes toca «semana nueva» con los resets de WvW', () => 
   assert.equal(due.key, 'weekly-new:2026-12-28');
   const eu = Math.floor(Date.parse('2027-01-01T18:00:00.000Z') / 1000);
   const na = Math.floor(Date.parse('2027-01-02T02:00:00.000Z') / 1000);
-  assert.match(due.embed.description, new RegExp(discordTimestamp(eu, 'F')));
-  assert.match(due.embed.description, new RegExp(discordTimestamp(na, 'F')));
+  // Los resets de MvM están en el field, no en la descripción.
+  assert.match(JSON.stringify(due.embed), /Reset de enfrentamientos/);
 });
 
 test('antes del horario no publica', () => {
@@ -147,30 +147,31 @@ test('el embed de semana nueva tiene color dorado, thumbnail oficial y footer Ar
   assert.equal(embed.title, '⚔️ Semana nueva');
   assert.equal(embed.footer.text, FOOTER);
   assert.match(embed.thumbnail.url, /^https:\/\/render\.guildwars2\.com\//);
-  assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'F')));
   assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'R')));
-  assert.match(embed.description, /Resets de MvM/);
-  assert.match(embed.description, /Jefes Mundiales/);
   assert.deepEqual(
     embed.fields.map((field) => field.name),
     [
       '🔮 Wizard\'s Vault',
       '🐉 Raids',
-      '🧭 Convergences',
+      '🌀 Convergences',
       '🌀 Fractales',
-      '⚔️ Rift Hunting',
+      '🧭 Rift Hunting',
       '🏰 Misiones del Clan',
-      '🐲 Jade Treasure Recovery',
-      '🛒 Vendedores semanales',
-      '🎄 Festival',
+      '🐲 End of Dragons',
+      '🛒 Tréboles místicos (por semana)',
+      '🛒 Otros vendedores',
+      '⚔️ MvM',
+      '🎄 Wintersday',
     ],
   );
-  const vendors = embed.fields.find((field) => field.name.startsWith('🛒'));
-  assert.match(vendors.value, /BUY-4373/);
-  assert.match(vendors.value, /10\/sem/);
-  assert.match(vendors.value, /Manfred Njallson/);
-  assert.match(vendors.value, /15\/sem/);
-  assert.match(vendors.value, /42/);
+  const treboles = embed.fields.find((field) => field.name.includes('Tréboles'));
+  assert.match(treboles.value, /BUY-4373/);
+  assert.match(treboles.value, /10 en total/);
+  assert.match(treboles.value, /Manfred Njallson/);
+  assert.match(treboles.value, /15/);
+  const otros = embed.fields.find((field) => field.name.includes('Otros'));
+  assert.match(otros.value, /Gharr Leadclaw/);
+  assert.match(otros.value, /42/);
 });
 
 test('el embed de cierre tiene color violeta y las 3 secciones', () => {
@@ -209,12 +210,21 @@ test('vocabulario clan/MvM/Fractales/Jefes Mundiales/Raids', () => {
   const json = JSON.stringify(embed);
   assert.ok(json.includes('Misiones del Clan'));
   assert.ok(json.includes('Fractales'));
-  assert.ok(json.includes('Jefes Mundiales'));
   assert.ok(json.includes('MvM'));
+  assert.ok(json.includes('Reset de enfrentamientos'));
   assert.ok(json.includes('Raids'));
   assert.ok(!json.includes('gremio'));
   assert.ok(!json.includes('WvW'));
-  assert.ok(!json.includes('Fractal Fighter'));
+  assert.ok(!json.includes('Jefes Mundiales'));
+});
+
+test('el embed no contiene datos inventados ni Jefes Mundiales', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  const json = JSON.stringify(embed);
+  assert.ok(!json.includes('3 alas'));
+  assert.ok(!json.includes('nivel 25'));
+  assert.ok(!json.includes('rutas'));
+  assert.ok(!json.includes('Jefes Mundiales'));
 });
 
 test('sin ===== ni pings en los avisos', () => {
@@ -234,7 +244,7 @@ test('sin festival no aparece la sección de festival', () => {
     festivales: { actualizado: data.festivales.actualizado, festivales: [] },
   };
   const embed = buildEmbed('weekly-new', MON, noFestival);
-  assert.equal(embed.fields.length, 8);
+  assert.equal(embed.fields.length, 10);
   assert.ok(!embed.fields.some((field) => field.name.startsWith('🎄')));
 });
 
@@ -323,7 +333,7 @@ test('los datos de iconos, semana y festivales están completos', () => {
 
   const semana = JSON.parse(readFileSync(path.join(ROOT, 'datos/semana.json'), 'utf8'));
   const newIds = semana.semanas.find((item) => item.id === 'weekly-new').secciones.map((section) => section.id);
-  assert.deepEqual(newIds.slice(0, 7), [
+  assert.deepEqual(newIds, [
     'wizards-vault',
     'raids',
     'convergences',
@@ -331,9 +341,11 @@ test('los datos de iconos, semana y festivales están completos', () => {
     'rift-hunting',
     'misiones-clan',
     'jade-treasure',
+    'treboles-misticos',
+    'otros-vendedores',
+    'mvm',
+    'festival',
   ]);
-  assert.ok(newIds.includes('vendedores'));
-  assert.ok(newIds.includes('festival'));
   const closeIds = semana.semanas.find((item) => item.id === 'weekly-close').secciones.map((section) => section.id);
   assert.deepEqual(closeIds, ['reclamar', 'tiempo', 'gastar']);
   const caps = new Map(semana.vendedores.map((vendor) => [vendor.id, vendor.tope]));
@@ -417,8 +429,7 @@ test('forcedDue arma el embed de la semana en curso', () => {
   const next = forcedDue('weekly-new', FORCED_NOW, data);
   assert.equal(next.id, 'weekly-new');
   assert.equal(next.key, 'weekly-new:2027-01-04');
-  assert.match(next.embed.description, /Resets de MvM/);
-  assert.match(next.embed.description, /Jefes Mundiales/);
+  assert.match(JSON.stringify(next.embed), /Reset de enfrentamientos/);
 });
 
 test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) => {

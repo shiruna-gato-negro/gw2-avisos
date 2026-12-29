@@ -227,6 +227,13 @@ function activeFestivals(data, at) {
 }
 
 function sectionValue(section, data, at) {
+  if (section.id === 'mvm') {
+    const eu = nextWeekdayAt(at, 5, 18, 0);
+    const na = nextWeekdayAt(at, 6, 2, 0);
+    const euUnix = Math.floor(eu.getTime() / 1000);
+    const naUnix = Math.floor(na.getTime() / 1000);
+    return `Reset de enfrentamientos: EU ${flagRow(euUnix)} ${discordTimestamp(euUnix, 'F')} · NA ${flagRow(naUnix)} ${discordTimestamp(naUnix, 'F')}. Se reinician los logros semanales con Transcendent Chests.`;
+  }
   if (section.id === 'vendedores') return data.semana.vendedores.map(formatVendor).join('\n');
   if (section.id === 'festival') {
     const festival = activeFestivals(data, at).find((item) => item.emoji === '🎄');
@@ -255,10 +262,7 @@ export function buildWeeklyNewEmbed(scheduledAt, data) {
   const resetUnix = Math.floor(reset.getTime() / 1000);
   const euUnix = Math.floor(eu.getTime() / 1000);
   const naUnix = Math.floor(na.getTime() / 1000);
-  const description = [
-    `Reset: ${flagRow(resetUnix)} · ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')})`,
-    `Resets de MvM (Jefes Mundiales): EU ${week.resets.eu} → ${discordTimestamp(euUnix, 'F')} (${discordTimestamp(euUnix, 'R')}) · NA ${week.resets.na} → ${discordTimestamp(naUnix, 'F')} (${discordTimestamp(naUnix, 'R')})`,
-  ].join('\n');
+  const description = `Reset semanal: ${flagRow(resetUnix)} · ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')})`;
 
   const fields = week.secciones
     .filter((section) => includeSection(section, data, scheduled))
