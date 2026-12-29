@@ -9,26 +9,52 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  buildMessage,
+  buildEmbed,
   buildPayload,
+  COLOR_SEMANA_CERRADA,
+  COLOR_SEMANA_NUEVA,
   decidePublish,
   discordTimestamp,
-  emojiCount,
+  forcedDue,
+  FOOTER,
+  LIMITS,
+  loadData,
   markPublished,
   nextScheduleTimes,
   normalizeState,
+  validateEmbed,
   validateMessage,
 } from '../src/aviso.js';
 import { postMessage } from '../src/discord.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = loadData();
 const EMPTY = { published: {} };
 const CLOSE = '2027-01-04T00:00:00.000Z';
 const CLOSE_LATE = '2027-01-04T00:07:00.000Z';
 const MON = '2026-12-28T07:35:00.000Z';
 const FORCED_NOW = '2027-01-06T12:00:00.000Z';
 const RESET_UNIX = 1799047800; // 2027-01-04T07:30:00Z
+const RESET_MON_UNIX = Math.floor(Date.parse('2026-12-28T07:30:00.000Z') / 1000);
 const execFileAsync = promisify(execFile);
+
+function makeEmbed(overrides = {}) {
+  return {
+    title: '⚔️ Test',
+    description: '',
+    color: COLOR_SEMANA_NUEVA,
+    fields: [],
+    thumbnail: { url: 'https://render.guildwars2.com/file/test.png' },
+    footer: FOOTER,
+    ...overrides,
+  };
+}
+
+function totalLength(embed) {
+  const footer = typeof embed.footer === 'string' ? embed.footer : embed.footer?.text ?? '';
+  return embed.title.length + embed.description.length + footer.length
+    + embed.fields.reduce((sum, field) => sum + field.name.length + field.value.length, 0);
+}
 
 test('próximos horarios: lunes 00:00 y lunes 07:35 UTC', () => {
   const times = nextScheduleTimes('2026-12-26T00:00:00.000Z', 4);
@@ -46,56 +72,56 @@ test('próximos horarios: lunes 00:00 y lunes 07:35 UTC', () => {
 });
 
 test('el cierre es el lunes 00:00, no el domingo', () => {
-  assert.equal(decidePublish('2027-01-04T00:07:00.000Z', EMPTY).id, 'weekly-close');
-  assert.equal(decidePublish('2027-01-03T00:07:00.000Z', EMPTY), null);
+  assert.equal(decidePublish('2027-01-04T00:07:00.000Z', EMPTY, data).id, 'weekly-close');
+  assert.equal(decidePublish('2027-01-03T00:07:00.000Z', EMPTY, data), null);
 });
 
 test('a las 00:07 del lunes de 2027-01-04 toca el cierre con reset 07:30', () => {
-  const due = decidePublish(CLOSE_LATE, EMPTY);
+  const due = decidePublish(CLOSE_LATE, EMPTY, data);
   assert.ok(due);
   assert.equal(due.id, 'weekly-close');
   assert.equal(due.key, 'weekly-close:2027-01-04');
-  assert.equal(due.message, buildMessage('weekly-close', CLOSE));
-  assert.match(due.message, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
-  assert.match(due.message, new RegExp(discordTimestamp(RESET_UNIX, 'R')));
-  assert.ok(!due.message.includes(discordTimestamp(RESET_UNIX + 300, 'F')));
-  assert.match(due.message, /no te olvides de:/);
-  assert.match(due.message, /Convergences/);
-  assert.match(due.message, /Rift Hunting/);
+  assert.deepEqual(due.embed, buildEmbed('weekly-close', CLOSE, data));
+  assert.match(due.embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
+  assert.match(due.embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'R')));
+  assert.ok(!due.embed.description.includes(discordTimestamp(RESET_UNIX + 300, 'F')));
+  assert.match(JSON.stringify(due.embed), /no te olvides de:/);
+  assert.match(JSON.stringify(due.embed), /Convergences/);
+  assert.match(JSON.stringify(due.embed), /Rift Hunting/);
 });
 
 test('a las 07:35 del lunes toca «semana nueva» con los resets de WvW', () => {
-  const due = decidePublish(MON, EMPTY);
+  const due = decidePublish(MON, EMPTY, data);
   assert.ok(due);
   assert.equal(due.id, 'weekly-new');
   assert.equal(due.key, 'weekly-new:2026-12-28');
   const eu = Math.floor(Date.parse('2027-01-01T18:00:00.000Z') / 1000);
   const na = Math.floor(Date.parse('2027-01-02T02:00:00.000Z') / 1000);
-  assert.match(due.message, new RegExp(discordTimestamp(eu, 'F')));
-  assert.match(due.message, new RegExp(discordTimestamp(na, 'F')));
+  assert.match(due.embed.description, new RegExp(discordTimestamp(eu, 'F')));
+  assert.match(due.embed.description, new RegExp(discordTimestamp(na, 'F')));
 });
 
 test('antes del horario no publica', () => {
-  assert.equal(decidePublish('2026-12-26T23:59:59.000Z', EMPTY), null);
-  assert.equal(decidePublish('2026-12-28T07:34:59.000Z', EMPTY), null);
-  assert.equal(decidePublish('2027-01-03T00:07:00.000Z', EMPTY), null);
+  assert.equal(decidePublish('2026-12-26T23:59:59.000Z', EMPTY, data), null);
+  assert.equal(decidePublish('2026-12-28T07:34:59.000Z', EMPTY, data), null);
+  assert.equal(decidePublish('2027-01-03T00:07:00.000Z', EMPTY, data), null);
 });
 
 test('tolerancia: publica tarde hasta 60 minutos, no después', () => {
-  assert.equal(decidePublish('2027-01-04T00:45:00.000Z', EMPTY).id, 'weekly-close');
-  assert.equal(decidePublish('2027-01-04T01:01:00.000Z', EMPTY), null);
+  assert.equal(decidePublish('2027-01-04T00:45:00.000Z', EMPTY, data).id, 'weekly-close');
+  assert.equal(decidePublish('2027-01-04T01:01:00.000Z', EMPTY, data), null);
 });
 
 test('fuera de ventana no publica', () => {
-  assert.equal(decidePublish('2027-01-04T02:00:00.000Z', EMPTY), null);
-  assert.equal(decidePublish('2027-01-04T07:34:00.000Z', EMPTY), null);
+  assert.equal(decidePublish('2027-01-04T02:00:00.000Z', EMPTY, data), null);
+  assert.equal(decidePublish('2027-01-04T07:34:00.000Z', EMPTY, data), null);
 });
 
 test('no duplica: después de marcar publicado, no vuelve', () => {
-  const first = decidePublish(CLOSE, EMPTY);
+  const first = decidePublish(CLOSE, EMPTY, data);
   const state = markPublished(EMPTY, first, CLOSE);
-  assert.equal(decidePublish('2027-01-04T00:30:00.000Z', state), null);
-  assert.equal(decidePublish('2027-01-04T00:59:00.000Z', state), null);
+  assert.equal(decidePublish('2027-01-04T00:30:00.000Z', state, data), null);
+  assert.equal(decidePublish('2027-01-04T00:59:00.000Z', state, data), null);
 });
 
 test('después del lunes, el próximo cierre es el lunes siguiente', () => {
@@ -114,30 +140,185 @@ test('marcas de tiempo de Discord', () => {
   assert.throws(() => discordTimestamp(1730000000, 'T'), /Estilo/);
 });
 
-test('validación de mensajes: sin ping y emojis medidos', () => {
-  const message = buildMessage('weekly-close', CLOSE);
-  assert.equal(validateMessage(message), true);
-  assert.ok(emojiCount(message) <= 2);
-  assert.throws(() => validateMessage('hola @everyone'), /@everyone/);
-  assert.throws(() => validateMessage('🌙⚔️✨'), /Emoji no permitido/);
-  assert.throws(() => validateMessage('🌙🌙⚔️'), /Demasiados emojis/);
+test('el embed de semana nueva tiene color dorado, thumbnail oficial y footer ArenaNet', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  assert.equal(embed.color, COLOR_SEMANA_NUEVA);
+  assert.equal(embed.title, '⚔️ Semana nueva');
+  assert.equal(embed.footer, FOOTER);
+  assert.match(embed.thumbnail.url, /^https:\/\/render\.guildwars2\.com\//);
+  assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'F')));
+  assert.match(embed.description, new RegExp(discordTimestamp(RESET_MON_UNIX, 'R')));
+  assert.match(embed.description, /Resets de WvW/);
+  assert.deepEqual(
+    embed.fields.map((field) => field.name),
+    [
+      '🔮 Wizard\'s Vault',
+      '🐉 Raids',
+      '🧭 Convergences',
+      '🌀 Fractal Fighter',
+      '⚔️ Rift Hunting',
+      '🏰 Misiones de gremio',
+      '🐲 Jade Treasure Recovery',
+      '🛒 Vendedores semanales',
+      '🎄 Festival',
+    ],
+  );
+  const vendors = embed.fields.find((field) => field.name.startsWith('🛒'));
+  assert.match(vendors.value, /BUY-4373/);
+  assert.match(vendors.value, /10\/sem/);
+  assert.match(vendors.value, /Manfred Njallson/);
+  assert.match(vendors.value, /15\/sem/);
+  assert.match(vendors.value, /42/);
 });
 
-test('el payload no permite menciones', () => {
-  const payload = buildPayload(buildMessage('weekly-new', MON));
-  assert.equal(payload.allowed_mentions.parse.length, 0);
-  assert.ok(payload.content.includes('Semana nueva'));
+test('el embed de cierre tiene color violeta y las 3 secciones', () => {
+  const embed = buildEmbed('weekly-close', CLOSE, data);
+  assert.equal(embed.color, COLOR_SEMANA_CERRADA);
+  assert.equal(embed.title, '🔮 Se cierra la semana');
+  assert.equal(embed.footer, FOOTER);
+  assert.match(embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
+  assert.match(embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'R')));
+  assert.deepEqual(
+    embed.fields.map((field) => field.name),
+    [
+      '🔮 Reclamá',
+      '🐉 Si te queda tiempo',
+      '🛒 Gastá antes de que se renueve',
+    ],
+  );
 });
 
-test('CLI --seco imprime el mensaje', () => {
+test('sin festival no aparece la sección de festival', () => {
+  const noFestival = {
+    ...data,
+    festivales: { actualizado: data.festivales.actualizado, festivales: [] },
+  };
+  const embed = buildEmbed('weekly-new', MON, noFestival);
+  assert.equal(embed.fields.length, 8);
+  assert.ok(!embed.fields.some((field) => field.name.startsWith('🎄')));
+});
+
+test('la validación acepta el embed y el payload con allowed_mentions vacío', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  assert.equal(validateEmbed(embed), true);
+  const payload = buildPayload(embed);
+  assert.equal(payload.embeds.length, 1);
+  assert.deepEqual(payload.allowed_mentions, { parse: [] });
+  assert.equal(validateMessage(payload), true);
+});
+
+test('la validación rechaza footer incorrecto, emojis no permitidos y pings', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  assert.throws(() => validateEmbed({ ...embed, footer: 'Otro' }), /Footer ArenaNet/);
+  assert.throws(() => validateEmbed({ ...embed, title: '✨ Semana nueva' }), /1 emoji/);
+  assert.throws(
+    () => validateEmbed({
+      ...embed,
+      fields: [{ name: '🔮 ✨ Test', value: 'ok' }, ...embed.fields.slice(1)],
+    }),
+    /Emoji no permitido/,
+  );
+  assert.throws(
+    () => validateEmbed({
+      ...embed,
+      fields: [{ name: '🔮 Test', value: '@everyone' }, ...embed.fields.slice(1)],
+    }),
+    /@everyone/,
+  );
+  assert.throws(() => validateMessage('hola @everyone'), /embed/);
+});
+
+test('los límites de Discord: título, descripción, field y total', () => {
+  assert.equal(validateEmbed(makeEmbed({ title: '⚔️ ' + 'x'.repeat(253) })), true);
+  assert.throws(
+    () => validateEmbed(makeEmbed({ title: '⚔️ ' + 'x'.repeat(254) })),
+    /Título demasiado largo/,
+  );
+  assert.equal(validateEmbed(makeEmbed({ description: 'x'.repeat(4096) })), true);
+  assert.throws(
+    () => validateEmbed(makeEmbed({ description: 'x'.repeat(4097) })),
+    /Descripción demasiado larga/,
+  );
+  assert.equal(
+    validateEmbed(makeEmbed({ fields: [{ name: '🔮 A', value: 'x'.repeat(1024) }] })),
+    true,
+  );
+  assert.throws(
+    () => validateEmbed(makeEmbed({ fields: [{ name: '🔮 A', value: 'x'.repeat(1025) }] })),
+    /Field 0 demasiado largo/,
+  );
+
+  const fullFields = [
+    { name: '🔮 A', value: 'x'.repeat(1024) },
+    { name: '🐉 B', value: 'y'.repeat(1024) },
+    { name: '🌀 C', value: 'z'.repeat(1024) },
+    { name: '🧭 D', value: 'w'.repeat(1024) },
+    { name: '🏰 E', value: 'v'.repeat(1024) },
+  ];
+  const fourthName = '🐲 F';
+  const remaining = LIMITS.total - totalLength(makeEmbed({ fields: fullFields })) - fourthName.length;
+  assert.ok(remaining > 0 && remaining <= LIMITS.field);
+  assert.equal(
+    validateEmbed(makeEmbed({
+      fields: [...fullFields, { name: fourthName, value: 'u'.repeat(remaining) }],
+    })),
+    true,
+  );
+  assert.throws(
+    () => validateEmbed(makeEmbed({
+      fields: [...fullFields, { name: fourthName, value: 'u'.repeat(remaining + 1) }],
+    })),
+    /6000/,
+  );
+});
+
+test('los datos de iconos, semana y festivales están completos', () => {
+  const iconos = JSON.parse(readFileSync(path.join(ROOT, 'datos/iconos.json'), 'utf8'));
+  for (const icon of Object.values(iconos.iconos)) {
+    assert.match(icon.url, /^https:\/\/render\.guildwars2\.com\//);
+  }
+  assert.equal(iconos.iconos['trefebol-mistico'].nombre, 'Trébol místico');
+  assert.equal(iconos.iconos['moneda-mistica'].nombre, 'Moneda mística');
+  assert.equal(iconos.iconos['reconocimiento-astral'].nombre, 'Reconocimiento astral');
+
+  const semana = JSON.parse(readFileSync(path.join(ROOT, 'datos/semana.json'), 'utf8'));
+  const newIds = semana.semanas.find((item) => item.id === 'weekly-new').secciones.map((section) => section.id);
+  assert.deepEqual(newIds.slice(0, 7), [
+    'wizards-vault',
+    'raids',
+    'convergences',
+    'fractal-fighter',
+    'rift-hunting',
+    'misiones-gremio',
+    'jade-treasure',
+  ]);
+  assert.ok(newIds.includes('vendedores'));
+  assert.ok(newIds.includes('festival'));
+  const closeIds = semana.semanas.find((item) => item.id === 'weekly-close').secciones.map((section) => section.id);
+  assert.deepEqual(closeIds, ['reclamar', 'tiempo', 'gastar']);
+  const caps = new Map(semana.vendedores.map((vendor) => [vendor.id, vendor.tope]));
+  assert.equal(caps.get('buy-4373'), 10);
+  assert.equal(caps.get('manfred-raids'), 15);
+  assert.equal(caps.get('dugan-wvw'), 5);
+  assert.equal(caps.get('gharr'), 42);
+
+  const festivales = JSON.parse(readFileSync(path.join(ROOT, 'datos/festivales.json'), 'utf8'));
+  assert.equal(festivales.festivales.length, 1);
+  assert.equal(festivales.festivales[0].nombre, 'Wintersday');
+  assert.equal(festivales.festivales[0].fin, '2027-01-05');
+});
+
+test('CLI --seco imprime el payload JSON del embed', () => {
   const stdout = execFileSync(process.execPath, [
     path.join(ROOT, 'src/cli.js'),
     '--seco',
     `--now=${CLOSE}`,
   ], { cwd: ROOT, encoding: 'utf8' });
-  assert.match(stdout, /Se cierra la semana/);
-  assert.match(stdout, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
-  assert.match(stdout, /no te olvides de:/);
+  const payload = JSON.parse(stdout);
+  assert.equal(payload.embeds.length, 1);
+  assert.equal(payload.embeds[0].title, '🔮 Se cierra la semana');
+  assert.match(payload.embeds[0].description, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
+  assert.match(JSON.stringify(payload), /no te olvides de:/);
 });
 
 test('normalizeState tolera estado vacío o inválido', () => {
@@ -145,11 +326,11 @@ test('normalizeState tolera estado vacío o inválido', () => {
   assert.deepEqual(normalizeState({ published: [] }), { version: 1, published: {} });
 });
 
-test('mensaje desconocido falla claro', () => {
-  assert.throws(() => buildMessage('nope', CLOSE), /Schedule desconocido/);
+test('schedule desconocido falla claro', () => {
+  assert.throws(() => buildEmbed('nope', CLOSE, data), /Schedule desconocido/);
 });
 
-test('postMessage envía el payload y el estado evita duplicar', async (t) => {
+test('postMessage envía el payload de embeds y el estado evita duplicar', async (t) => {
   const requests = [];
   const server = http.createServer((req, res) => {
     let body = '';
@@ -162,39 +343,44 @@ test('postMessage envía el payload y el estado evita duplicar', async (t) => {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const url = `http://127.0.0.1:${server.address().port}/webhook`;
-  const message = buildMessage('weekly-close', CLOSE);
+  const embed = buildEmbed('weekly-close', CLOSE, data);
 
   t.after(() => {
     server.closeAllConnections();
     server.close();
   });
 
-  await postMessage(url, message);
+  await postMessage(url, buildPayload(embed));
 
   assert.equal(requests.length, 1);
-  assert.deepEqual(requests[0].allowed_mentions, { parse: [] });
-  const due = { id: 'weekly-close', key: 'weekly-close:2027-01-04', scheduledAt: CLOSE, message };
+  assert.equal(requests[0].allowed_mentions.parse.length, 0);
+  assert.equal(requests[0].embeds.length, 1);
+  assert.equal(requests[0].embeds[0].title, '🔮 Se cierra la semana');
+  const due = {
+    id: 'weekly-close',
+    key: 'weekly-close:2027-01-04',
+    scheduledAt: CLOSE,
+    embed,
+  };
   const state = markPublished(EMPTY, due, CLOSE);
-  assert.equal(decidePublish(CLOSE, state), null);
+  assert.equal(decidePublish(CLOSE, state, data), null);
   server.closeAllConnections();
   server.close();
 });
 
-test('forcedDue arma el aviso de la semana en curso', async () => {
-  const mod = await import('../src/aviso.js');
-  assert.equal(typeof mod.forcedDue, 'function');
-  const close = mod.forcedDue('weekly-close', FORCED_NOW);
+test('forcedDue arma el embed de la semana en curso', () => {
+  const close = forcedDue('weekly-close', FORCED_NOW, data);
   assert.equal(close.id, 'weekly-close');
   assert.equal(close.key, 'weekly-close:2027-01-04');
-  assert.match(close.message, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
-  assert.match(close.message, /Convergences/);
-  const next = mod.forcedDue('weekly-new', FORCED_NOW);
+  assert.match(close.embed.description, new RegExp(discordTimestamp(RESET_UNIX, 'F')));
+  assert.match(JSON.stringify(close.embed), /Convergences/);
+  const next = forcedDue('weekly-new', FORCED_NOW, data);
   assert.equal(next.id, 'weekly-new');
   assert.equal(next.key, 'weekly-new:2027-01-04');
-  assert.match(next.message, /Resets de WvW/);
+  assert.match(next.embed.description, /Resets de WvW/);
 });
 
-test('CLI --forza publica y marca el aviso de la semana en curso', async (t) => {
+test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'gw2-avisos-forzar-'));
   const stateFile = path.join(dir, 'state.json');
   const requests = [];
@@ -223,8 +409,8 @@ test('CLI --forza publica y marca el aviso de la semana en curso', async (t) => 
 
   await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
   assert.equal(requests.length, 1);
-  assert.match(requests[0].content, /Se cierra la semana/);
-  assert.match(requests[0].content, /Convergences/);
+  assert.match(requests[0].embeds[0].title, /Se cierra la semana/);
+  assert.match(JSON.stringify(requests[0]), /Convergences/);
   const state = JSON.parse(await readFile(stateFile, 'utf8'));
   assert.ok(state.published['weekly-close:2027-01-04']);
 
@@ -232,16 +418,19 @@ test('CLI --forza publica y marca el aviso de la semana en curso', async (t) => 
   await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
   assert.equal(requests.length, 0);
 
-  server.closeAllConnections();
-  server.close();
+  await run(['--forza=weekly-close', `--now=${FORCED_NOW}`, '--repetir']);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].embeds[0].title, '🔮 Se cierra la semana');
 });
 
-test('workflow tiene el input forzar con las opciones', () => {
+test('workflow tiene el input forzar y repetir', () => {
   const workflow = readFileSync(path.join(ROOT, '.github/workflows/avisos.yml'), 'utf8');
   assert.match(workflow, /forzar:/);
   assert.match(workflow, /weekly-close/);
   assert.match(workflow, /weekly-new/);
   assert.match(workflow, /--forza=/);
+  assert.match(workflow, /repetir:/);
+  assert.match(workflow, /--repetir/);
   assert.ok(!workflow.includes('!= "none"'));
   assert.match(workflow, /= "weekly-close"/);
   assert.match(workflow, /= "weekly-new"/);

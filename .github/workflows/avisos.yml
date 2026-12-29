@@ -19,6 +19,10 @@ on:
           - weekly-close
           - weekly-new
         default: none
+      repetir:
+        description: 'Publicar aunque ya esté en state.json (solo con forzar)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,7 +45,11 @@ jobs:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
           if [ "${{ github.event.inputs.forzar }}" = "weekly-close" ] || [ "${{ github.event.inputs.forzar }}" = "weekly-new" ]; then
-            node src/cli.js --forza="${{ github.event.inputs.forzar }}"
+            if [ "${{ github.event.inputs.repetir }}" = "true" ]; then
+              node src/cli.js --forza="${{ github.event.inputs.forzar }}" --repetir
+            else
+              node src/cli.js --forza="${{ github.event.inputs.forzar }}"
+            fi
           elif [ "${{ github.event.inputs.seco }}" = "true" ]; then
             node src/cli.js --seco
           else

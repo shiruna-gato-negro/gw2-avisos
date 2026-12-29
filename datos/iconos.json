@@ -1,0 +1,20 @@
+{
+  "actualizado": "2026-12-29",
+  "iconos": {
+    "trefebol-mistico": {
+      "id": 19675,
+      "nombre": "Trébol místico",
+      "url": "https://render.guildwars2.com/file/FE9DC3E10D4B2AE16DADEB07CF28A058570E2EF3/455855.png"
+    },
+    "moneda-mistica": {
+      "id": 19976,
+      "nombre": "Moneda mística",
+      "url": "https://render.guildwars2.com/file/AB0317DF5B0E1BA47436A5420248660765154C08/62864.png"
+    },
+    "reconocimiento-astral": {
+      "id": 63,
+      "nombre": "Reconocimiento astral",
+      "url": "https://render.guildwars2.com/file/1856A01E331452E4C14E4C9CF4F818E3FAEF9B79/3124964.png"
+    }
+  }
+}

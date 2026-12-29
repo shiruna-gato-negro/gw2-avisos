@@ -3,8 +3,12 @@
  *
  * Horarios en UTC, sin dependencias y sin efectos secundarios. El CLI
  * (src/cli.js) decide cuándo publicar y hace el POST al webhook; acá solo
- * se calcula qué toca y cómo se escribe el mensaje.
+ * se calcula qué toca y cómo se arma el embed de Discord.
  */
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const MS_MINUTE = 60_000;
 export const MS_HOUR = 60 * MS_MINUTE;
@@ -28,6 +32,32 @@ export const SCHEDULES = Object.freeze([
     toleranceMinutes: 60,
   }),
 ]);
+
+export const COLOR_SEMANA_NUEVA = 0xC8A24A;
+export const COLOR_SEMANA_CERRADA = 0x5B4B8A;
+
+export const FOOTER = 'Avisos GW2 · Gato Negro — © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Heart of Thorns, Path of Fire, End of Dragons, Secrets of the Obscure, Janthir Wilds, Visions of Eternity, and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation. All other trademarks are the property of their respective owners.';
+
+export const SECTION_EMOJIS = new Set([
+  '🔮',
+  '🐉',
+  '🌀',
+  '🧭',
+  '🏰',
+  '🐲',
+  '🛒',
+  '⚔️',
+  '🎄',
+]);
+
+export const LIMITS = Object.freeze({
+  title: 256,
+  description: 4096,
+  field: 1024,
+  total: 6000,
+  footer: 2048,
+  fields: 25,
+});
 
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?/gu;
 
@@ -137,59 +167,233 @@ export function nextWeekdayAt(from, weekDay, hour, minute) {
   throw new Error('No se encontró el próximo día pedido');
 }
 
-function buildWeeklyCloseMessage(scheduledAt) {
+function resetAt(scheduledAt) {
   const scheduled = toDate(scheduledAt);
-  const reset = new Date(atUtc(
+  return new Date(atUtc(
     scheduled.getUTCFullYear(),
     scheduled.getUTCMonth() + 1,
     scheduled.getUTCDate(),
     7,
     30,
   ));
-  const unix = Math.floor(reset.getTime() / 1000);
-
-  return [
-    '🌙 Se cierra la semana',
-    '',
-    `Antes del reset de ${discordTimestamp(unix, 'F')} (${discordTimestamp(unix, 'R')}), no te olvides de:`,
-    '• Wizard\'s Vault semanal',
-    '• Raids (alas y encuentros)',
-    '• Fractal Fighter',
-    '• Misiones de gremio',
-    '• Vendedores semanales',
-    '• Convergences',
-    '• Rift Hunting',
-    '',
-    '¡Aprovechá la noche! ⚔️',
-  ].join('\n');
 }
 
-function buildWeeklyNewMessage(scheduledAt) {
+function footerText(footer) {
+  if (typeof footer === 'string') return footer;
+  if (footer && typeof footer.text === 'string') return footer.text;
+  return '';
+}
+
+function emojisOf(text) {
+  return [...String(text ?? '').matchAll(EMOJI)].map((match) => match[0]);
+}
+
+function formatVendor(vendor) {
+  const nombre = vendor.nombre ?? '';
+  const texto = vendor.texto ?? '';
+  if (vendor.tope > 0) return `${nombre} — ${texto}: ${vendor.tope}/sem`;
+  return `${nombre} — ${texto}`;
+}
+
+function activeFestivals(data, at) {
+  const day = startOfUtc(toDate(at));
+  return data.festivales.festivales.filter((festival) => {
+    const end = new Date(`${festival.fin}T23:59:59.999Z`).getTime();
+    return day.getTime() <= end;
+  });
+}
+
+function sectionValue(section, data, at) {
+  if (section.id === 'vendedores') return data.semana.vendedores.map(formatVendor).join('\n');
+  if (section.id === 'festival') {
+    const festival = activeFestivals(data, at).find((item) => item.emoji === '🎄');
+    return festival?.texto ?? section.texto;
+  }
+  return section.texto;
+}
+
+function includeSection(section, data, at) {
+  if (section.id === 'festival') return activeFestivals(data, at).length > 0;
+  return true;
+}
+
+/** Arma el embed de «Semana nueva» con todas las secciones y los resets de WvW. */
+export function buildWeeklyNewEmbed(scheduledAt, data) {
+  if (!data?.semana || !data?.iconos || !data?.festivales) {
+    throw new Error('Faltan datos: semana, iconos y festivales');
+  }
   const scheduled = toDate(scheduledAt);
-  const eu = nextWeekdayAt(scheduled, 5, 18, 0); // viernes 18:00
-  const na = nextWeekdayAt(scheduled, 6, 2, 0); // sábado 02:00
+  const reset = resetAt(scheduled);
+  const eu = nextWeekdayAt(scheduled, 5, 18, 0);
+  const na = nextWeekdayAt(scheduled, 6, 2, 0);
+  const week = data.semana.semanas.find((item) => item.id === 'weekly-new');
+  if (!week) throw new Error('Falta la semana «weekly-new» en datos/semana.json');
+
+  const resetUnix = Math.floor(reset.getTime() / 1000);
   const euUnix = Math.floor(eu.getTime() / 1000);
   const naUnix = Math.floor(na.getTime() / 1000);
-
-  return [
-    '⚔️ Semana nueva',
-    '',
-    'Se reiniciaron:',
-    '• Wizard\'s Vault (objetivos y recompensas)',
-    '• Raids, Fractal Fighter y misiones de gremio',
-    '• Vendedores semanales',
-    '',
-    'Resets de WvW:',
-    `• EU: viernes 18:00 UTC → ${discordTimestamp(euUnix, 'F')} (${discordTimestamp(euUnix, 'R')})`,
-    `• NA: sábado 02:00 UTC → ${discordTimestamp(naUnix, 'F')} (${discordTimestamp(naUnix, 'R')})`,
+  const description = [
+    `Se reiniciaron el reset de ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')}).`,
+    `Resets de WvW: EU ${week.resets.eu} → ${discordTimestamp(euUnix, 'F')} (${discordTimestamp(euUnix, 'R')}) · NA ${week.resets.na} → ${discordTimestamp(naUnix, 'F')} (${discordTimestamp(naUnix, 'R')})`,
   ].join('\n');
+
+  const fields = week.secciones
+    .filter((section) => includeSection(section, data, scheduled))
+    .map((section) => ({
+      name: `${section.emoji} ${section.titulo}`,
+      value: sectionValue(section, data, scheduled),
+    }));
+
+  const icon = data.iconos.iconos['reconocimiento-astral']
+    ?? data.iconos.iconos['moneda-mistica']
+    ?? data.iconos.iconos['trefebol-mistico'];
+
+  return {
+    title: '⚔️ Semana nueva',
+    description,
+    color: COLOR_SEMANA_NUEVA,
+    fields,
+    thumbnail: { url: icon.url },
+    footer: FOOTER,
+  };
 }
 
-/** Arma el texto de un aviso a partir de su hora programada. */
-export function buildMessage(scheduleId, scheduledAt) {
-  if (scheduleId === 'weekly-close') return buildWeeklyCloseMessage(scheduledAt);
-  if (scheduleId === 'weekly-new') return buildWeeklyNewMessage(scheduledAt);
+/** Arma el embed de «Se cierra la semana» con las 3 secciones del enunciado. */
+export function buildWeeklyCloseEmbed(scheduledAt, data) {
+  if (!data?.semana || !data?.iconos || !data?.festivales) {
+    throw new Error('Faltan datos: semana, iconos y festivales');
+  }
+  const scheduled = toDate(scheduledAt);
+  const reset = resetAt(scheduled);
+  const week = data.semana.semanas.find((item) => item.id === 'weekly-close');
+  if (!week) throw new Error('Falta la semana «weekly-close» en datos/semana.json');
+
+  const resetUnix = Math.floor(reset.getTime() / 1000);
+  const description = `Antes del reset de ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')}), no te olvides de:`;
+
+  return {
+    title: '🔮 Se cierra la semana',
+    description,
+    color: COLOR_SEMANA_CERRADA,
+    fields: week.secciones.map((section) => ({
+      name: `${section.emoji} ${section.titulo}`,
+      value: section.texto,
+    })),
+    thumbnail: { url: data.iconos.iconos['trefebol-mistico']?.url ?? data.iconos.iconos['moneda-mistica']?.url },
+    footer: FOOTER,
+  };
+}
+
+/** Arma el embed de un aviso a partir de su hora programada y los datos. */
+export function buildEmbed(scheduleId, scheduledAt, data) {
+  if (scheduleId === 'weekly-close') return buildWeeklyCloseEmbed(scheduledAt, data);
+  if (scheduleId === 'weekly-new') return buildWeeklyNewEmbed(scheduledAt, data);
   throw new Error(`Schedule desconocido: ${scheduleId}`);
+}
+
+export function validateEmbed(embed) {
+  if (!embed || typeof embed !== 'object') throw new Error('Embed inválido');
+
+  const title = embed.title ?? '';
+  const description = embed.description ?? '';
+  const fields = embed.fields ?? [];
+  const footer = footerText(embed.footer);
+  const thumbnail = embed.thumbnail ?? null;
+
+  if (typeof title !== 'string' || !title.trim()) throw new Error('Título vacío');
+  if (typeof description !== 'string') throw new Error('Descripción inválida');
+  if (!Array.isArray(fields)) throw new Error('Fields inválidos');
+
+  if (title.length > LIMITS.title) throw new Error('Título demasiado largo (máx. 256)');
+  if (description.length > LIMITS.description) throw new Error('Descripción demasiado larga (máx. 4096)');
+  if (fields.length > LIMITS.fields) throw new Error('Demasiados fields (máx. 25)');
+  if (footer.length > LIMITS.footer) throw new Error('Footer demasiado largo (máx. 2048)');
+  if (footer !== FOOTER) throw new Error('Footer ArenaNet obligatorio ausente o incorrecto');
+
+  if (!thumbnail?.url) throw new Error('Thumbnail oficial ausente');
+  if (!thumbnail.url.startsWith('https://render.guildwars2.com/')) {
+    throw new Error('Thumbnail no oficial');
+  }
+
+  if (/@(everyone|here)\b/i.test(title)) throw new Error('El título no puede incluir @everyone ni @here');
+  if (/@(everyone|here)\b/i.test(description)) throw new Error('La descripción no puede incluir @everyone ni @here');
+
+  const titleEmojis = emojisOf(title);
+  if (titleEmojis.length !== 1 || !SECTION_EMOJIS.has(titleEmojis[0])) {
+    throw new Error('El título debe tener exactamente 1 emoji de la lista de secciones');
+  }
+
+  for (const emoji of emojisOf(description)) {
+    if (!SECTION_EMOJIS.has(emoji)) throw new Error(`Emoji no permitido en la descripción: ${emoji}`);
+  }
+
+  for (const [index, field] of fields.entries()) {
+    if (!field || typeof field !== 'object') throw new Error(`Field ${index} inválido`);
+    const name = field.name ?? '';
+    const value = field.value ?? '';
+    if (typeof name !== 'string' || !name.trim()) throw new Error(`Field ${index} sin nombre`);
+    if (typeof value !== 'string' || !value.trim()) throw new Error(`Field ${index} sin contenido`);
+    if (name.length > LIMITS.field) throw new Error(`Field ${index} demasiado largo (máx. 1024)`);
+    if (value.length > LIMITS.field) throw new Error(`Field ${index} demasiado largo (máx. 1024)`);
+    if (/@(everyone|here)\b/i.test(name)) throw new Error(`Field ${index} no puede incluir @everyone ni @here`);
+    if (/@(everyone|here)\b/i.test(value)) throw new Error(`Field ${index} no puede incluir @everyone ni @here`);
+
+    const nameEmojis = emojisOf(name);
+    if (nameEmojis.length === 0 || !SECTION_EMOJIS.has(nameEmojis[0])) {
+      throw new Error(`Field ${index} sin emoji de sección`);
+    }
+    for (const emoji of nameEmojis) {
+      if (!SECTION_EMOJIS.has(emoji)) throw new Error(`Emoji no permitido en field ${index}: ${emoji}`);
+    }
+    for (const emoji of emojisOf(value)) {
+      if (!SECTION_EMOJIS.has(emoji)) throw new Error(`Emoji no permitido en field ${index}: ${emoji}`);
+    }
+  }
+
+  const total = title.length + description.length + footer.length
+    + fields.reduce((sum, field) => sum + (field.name ?? '').length + (field.value ?? '').length, 0);
+  if (total > LIMITS.total) throw new Error('Embed demasiado largo (máx. 6000)');
+
+  if (!Number.isInteger(embed.color) || embed.color < 0 || embed.color > 0xFFFFFF) {
+    throw new Error('Color inválido');
+  }
+
+  return true;
+}
+
+/** Valida un embed o un payload de un solo embed. */
+export function validateMessage(payloadOrEmbed) {
+  if (payloadOrEmbed && Array.isArray(payloadOrEmbed.embeds)) {
+    if (payloadOrEmbed.embeds.length !== 1) throw new Error('Se esperaba un solo embed');
+    return validateEmbed(payloadOrEmbed.embeds[0]);
+  }
+  if (payloadOrEmbed && typeof payloadOrEmbed === 'object' && payloadOrEmbed.title) {
+    return validateEmbed(payloadOrEmbed);
+  }
+  throw new Error('Se esperaba un embed o un payload de embeds');
+}
+
+/** Normaliza a `{ embeds: [embed], allowed_mentions: { parse: [] } }`. */
+export function buildPayload(payloadOrEmbed) {
+  if (payloadOrEmbed && Array.isArray(payloadOrEmbed.embeds)) {
+    if (payloadOrEmbed.embeds.length !== 1) throw new Error('Se esperaba un solo embed');
+    validateEmbed(payloadOrEmbed.embeds[0]);
+    return { embeds: [payloadOrEmbed.embeds[0]], allowed_mentions: { parse: [] } };
+  }
+  if (payloadOrEmbed && typeof payloadOrEmbed === 'object' && payloadOrEmbed.title) {
+    validateEmbed(payloadOrEmbed);
+    return { embeds: [payloadOrEmbed], allowed_mentions: { parse: [] } };
+  }
+  throw new Error('Se esperaba un embed o un payload de embeds');
+}
+
+export function loadData(root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')) {
+  const read = (file) => JSON.parse(readFileSync(path.join(root, 'datos', file), 'utf8'));
+  return {
+    semana: read('semana.json'),
+    iconos: read('iconos.json'),
+    festivales: read('festivales.json'),
+  };
 }
 
 export function normalizeState(value) {
@@ -205,7 +409,7 @@ export function isPublished(state, key) {
 }
 
 /** Decide qué aviso toca ahora, sin duplicar lo ya publicado. */
-export function decidePublish(now, state = { published: {} }) {
+export function decidePublish(now, state = { published: {} }, data) {
   const nowMs = toMillis(now);
   const published = normalizeState(state).published;
 
@@ -220,7 +424,7 @@ export function decidePublish(now, state = { published: {} }) {
         id: schedule.id,
         key,
         scheduledAt: scheduledAt.toISOString(),
-        message: buildMessage(schedule.id, scheduledAt),
+        embed: buildEmbed(schedule.id, scheduledAt, data),
       };
     })
     .filter(Boolean)
@@ -230,7 +434,7 @@ export function decidePublish(now, state = { published: {} }) {
 }
 
 /** Aviso forzado para la semana en curso (lunes UTC actual), sin esperar el cron. */
-export function forcedDue(scheduleId, now = new Date()) {
+export function forcedDue(scheduleId, now = new Date(), data) {
   const schedule = SCHEDULES.find((item) => item.id === scheduleId);
   if (!schedule) throw new Error(`Schedule desconocido: ${scheduleId}`);
   const monday = mondayOfWeek(toDate(now));
@@ -245,7 +449,7 @@ export function forcedDue(scheduleId, now = new Date()) {
     id: schedule.id,
     key: scheduleKey(schedule, anchor),
     scheduledAt: anchor.toISOString(),
-    message: buildMessage(schedule.id, anchor),
+    embed: buildEmbed(schedule.id, anchor, data),
   };
 }
 
@@ -266,22 +470,4 @@ export function markPublished(state, due, now = new Date()) {
 
 export function emojiCount(message) {
   return [...String(message ?? '').matchAll(EMOJI)].length;
-}
-
-export function validateMessage(message) {
-  const text = String(message ?? '');
-  if (!text.trim()) throw new Error('Mensaje vacío');
-  if (text.length > 1900) throw new Error('Mensaje demasiado largo para Discord');
-  if (/@(everyone|here)\b/i.test(text)) throw new Error('El mensaje no puede incluir @everyone ni @here');
-  const emojis = [...text.matchAll(EMOJI)].map((match) => match[0]);
-  const allowed = new Set(['🌙', '⚔️']);
-  const unexpected = emojis.filter((emoji) => !allowed.has(emoji));
-  if (unexpected.length > 0) throw new Error(`Emoji no permitido: ${unexpected.join(' ')}`);
-  if (emojis.length > 2) throw new Error(`Demasiados emojis (${emojis.length}); máximo 2`);
-  return true;
-}
-
-export function buildPayload(message) {
-  validateMessage(message);
-  return { content: message, allowed_mentions: { parse: [] } };
 }
