@@ -1,0 +1,70 @@
+# Avisos GW2
+
+Avisos cortos de Guild Wars 2 para el Discord de Gato Negro. Todo corre en
+GitHub Actions: un cron ejecuta un script de Node, sin dependencias, que decide
+qué publica según la hora real, arma el mensaje y lo manda al webhook guardado
+en el secreto `DISCORD_WEBHOOK_AVISOS`.
+
+## Qué publica (AV-1)
+
+| Cuándo (UTC) | Mensaje |
+|---|---|
+| Domingo 00:00 | «Se cierra la semana»: Wizard's Vault semanal, raids, Fractal Fighter, misiones de gremio y vendedores semanales, antes del reset de lunes 07:35. |
+| Lunes 07:35 | «Semana nueva»: lo que se reinició y los próximos resets de WvW (EU viernes 18:00 UTC y NA sábado 02:00 UTC). |
+
+Las horas del código están en UTC. El mensaje usa marcas de tiempo de Discord
+`<t:UNIX:F>` y `<t:UNIX:R>`, así cada jugador ve la hora en su zona.
+
+## Cómo probarlo local
+
+```bash
+npm test
+npm run seco -- --now=2026-12-27T00:00:00Z
+```
+
+`--seco` imprime el mensaje que tocaría y no publica ni cambia `state.json`.
+`--now` es para pruebas y revisión; en producción el script usa la hora real.
+
+## Cómo publicar
+
+1. Creá un webhook en el canal de prueba de Discord y copiá su URL.
+2. En el repo: Settings → Secrets and variables → Actions → New repository
+   secret → `DISCORD_WEBHOOK_AVISOS` → pegá la URL.
+3. Primera semana: el webhook apunta al canal de prueba. Cuando Pablo valide,
+   cambia ese secreto por el del canal real (una sola vez).
+4. El cron corre cada 30 minutos a las :07 y :37 UTC. El script decide si toca
+   publicar, con tolerancia de 60 minutos, y no duplica lo ya publicado
+   (`state.json` se commitea por el propio workflow).
+
+La primera prueba puede ser un *Run workflow* manual con `seco` marcado para
+ver el texto sin publicar; después, sin la casilla, para publicar de verdad.
+
+## Reglas del mensaje
+
+- Español rioplatense, corto.
+- Sin `@everyone` ni `@here`; el payload también manda
+  `allowed_mentions: { parse: [] }`.
+- Emojis medidos: máximo 2 y solo `🌙` / `⚔️`.
+- Nada de datos personales ni objetivos del Wizard's Vault por cuenta (son
+  privados; el aviso habla del contenido semanal, no de la lista de cada uno).
+
+## Archivos
+
+- `src/aviso.js` — horarios UTC, próximas ejecuciones, decisión con tolerancia,
+  armado del texto y validación. Todo puro y testeable.
+- `src/cli.js` — `--seco`, `--now` (pruebas), lectura de `state.json`, POST al
+  webhook y marca de publicación.
+- `src/discord.js` — POST al webhook; no registra la URL.
+- `test/aviso.test.js` — qué mensaje toca a qué hora, próximos horarios,
+  tolerancia, anti-duplicación y validación.
+- `state.json` — claves ya publicadas (lo gestiona el workflow).
+- `.github/workflows/avisos.yml` — cron y publicación.
+
+## Siguientes fases
+
+- AV-2: agenda diaria al reset de 00:00 UTC con metas y jefes grandes (reusa
+  la tabla de `meta.js`).
+- AV-3: aviso 15 minutos antes de una lista corta de metas (máximo 5 por día)
+  y aviso de temporada del Wizard's Vault a 7 y 1 día del fin
+  (`/v2/wizardsvault`, campo `end`). Los objetivos son por cuenta: no se
+  listan.

@@ -1,0 +1,15 @@
+{
+  "name": "gw2-avisos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Avisos de Guild Wars 2 para el Discord de Gato Negro.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "seco": "node src/cli.js --seco",
+    "start": "node src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

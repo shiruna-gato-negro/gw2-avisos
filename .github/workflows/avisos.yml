@@ -1,0 +1,48 @@
+name: Avisos GW2
+
+on:
+  schedule:
+    # Cada 30 minutos, en minutos no redondos (:07 y :37) para no pegar con
+    # horarios congestionados. El script decide con la hora real y tolerancia.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: 'Solo imprimir el mensaje (sin publicar)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avisos-gw2
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Decidir y publicar
+        env:
+          DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
+        run: |
+          if [ "${{ github.event.inputs.seco }}" = "true" ]; then
+            node src/cli.js --seco
+          else
+            node src/cli.js
+          fi
+
+      - name: Guardar estado
+        run: |
+          if git diff --quiet -- state.json; then exit 0; fi
+          git config user.name "Shiruna"
+          git config user.email "shiruna@users.noreply.github.com"
+          git add state.json
+          git commit -m "[A] estado: avisos GW2"
+          git push
