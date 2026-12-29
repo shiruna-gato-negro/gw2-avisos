@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   decidePublish,
   decideClanPublish,
@@ -60,24 +61,47 @@ async function publish(state, due, now, statePath, webhook, force) {
   process.exit(0);
 }
 
+/**
+ * Arma el multipart del póster para el webhook de Discord.
+ * El archivo va como Blob CON nombre: un ReadStream en FormData se manda como el
+ * texto «[object Object]» y Discord no recibe ninguna imagen (v16e).
+ */
+export function armarFormularioPoster(embed, pngBuffer, nombre = 'semana.png') {
+  const payload = {
+    embeds: [embed],
+    attachments: [{ id: 0, filename: nombre }],
+    allowed_mentions: { parse: [] },
+  };
+  const formData = new FormData();
+  formData.append('payload_json', JSON.stringify(payload));
+  formData.append('files[0]', new Blob([pngBuffer], { type: 'image/png' }), nombre);
+  return formData;
+}
+
 async function publishPoster(state, due, now, statePath, webhook, pngFile, force, data) {
   if (!force && isPublished(state, due.key)) {
     console.log(`Ya publicado: ${due.id} (${due.key})`);
     process.exit(0);
   }
 
+  const png = fs.readFileSync(pngFile);
+  if (png.length < 10_000) {
+    console.error(`El PNG del póster pesa ${png.length} bytes: Chrome no lo generó bien. No publico.`);
+    process.exit(1);
+  }
   const embed = buildPosterEmbed(due.id, due.scheduledAt, data);
-  const payload = { embeds: [embed], allowed_mentions: { parse: [] } };
-  const formData = new FormData();
-  formData.append('payload_json', JSON.stringify(payload));
-  formData.append('files[0]', fs.createReadStream(pngFile));
+  const formData = armarFormularioPoster(embed, png, path.basename(pngFile));
 
   try {
-    const response = await fetch(webhook, { method: 'POST', body: formData });
+    const response = await fetch(`${webhook}${webhook.includes('?') ? '&' : '?'}wait=true`, { method: 'POST', body: formData });
     if (!response.ok) {
       const body = await response.text().catch(() => '');
       throw new Error(`Discord responded ${response.status}${body ? `: ${body.slice(0, 500)}` : ''}`);
     }
+    const mensaje = await response.json().catch(() => null);
+    const adjuntos = mensaje?.attachments?.length ?? 0;
+    if (adjuntos !== 1) throw new Error(`Discord publicó el mensaje pero con ${adjuntos} imágenes adjuntas (esperaba 1).`);
+    console.log(`Discord: mensaje ${mensaje.id} con ${mensaje.attachments[0].filename} (${mensaje.attachments[0].size} bytes)`);
   } catch (error) {
     console.error(`No se pudo publicar el póster: ${error.message}`);
     process.exit(1);
@@ -131,16 +155,11 @@ async function main() {
       return;
     }
 
-    // El PNG lo genera el Action con Chrome; si ya existe, se publica directo.
-    let pngExists = false;
-    try {
-      fs.accessSync(POSTER_PNG);
-      pngExists = true;
-    } catch (_) { pngExists = false; }
-
-    if (!pngExists) {
-      console.log(`HTML del póster generado: ${POSTER_HTML}. Generá el PNG con Chrome y volvé a correr con --repetir.`);
-      process.exit(0);
+    // El PNG lo genera el Action con Chrome. Sin PNG NO se publica y el run falla
+    // (antes salía con 0 y el run quedaba verde sin publicar nada).
+    if (!fs.existsSync(POSTER_PNG)) {
+      console.error(`Falta ${POSTER_PNG}: Chrome no generó el póster. No publico.`);
+      process.exit(1);
       return;
     }
 
@@ -195,7 +214,11 @@ async function main() {
   await publish(state, due, now, statePath, webhook, false);
 }
 
-main().catch((error) => {
-  console.error(`Error: ${error.message}`);
-  process.exit(1);
-});
+// Solo corre main() cuando se ejecuta el archivo (no cuando un test lo importa).
+const esPrincipal = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (esPrincipal) {
+  main().catch((error) => {
+    console.error(`Error: ${error.message}`);
+    process.exit(1);
+  });
+}

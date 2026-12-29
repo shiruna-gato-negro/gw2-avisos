@@ -469,12 +469,10 @@ test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) =
   });
 
   // weekly-close genera el HTML del póster; sin PNG no publica (sólo avisa)
-  await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
-  assert.equal(requests.length, 0);
+  await assert.rejects(() => run(['--forza=weekly-close', `--now=${FORCED_NOW}`]));
 
   requests.length = 0;
-  await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
-  assert.equal(requests.length, 0);
+  await assert.rejects(() => run(['--forza=weekly-close', `--now=${FORCED_NOW}`]));
 
   // Con --seco se imprime el payload con image (sin publicar)
   const seco = await run(['--seco', '--forza=weekly-close', `--now=${FORCED_NOW}`]);
