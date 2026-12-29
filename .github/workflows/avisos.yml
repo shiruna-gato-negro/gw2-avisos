@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       forzar:
-        description: 'Forzar un aviso para la semana en curso'
+        description: 'Publicar ya este aviso (aunque ya se haya publicado esta semana)'
         type: choice
         options:
           - none
@@ -20,7 +20,7 @@ on:
           - weekly-new
         default: none
       repetir:
-        description: 'Publicar aunque ya esté en state.json (solo con forzar)'
+        description: 'Sin efecto desde v16f: forzar a mano siempre publica (queda por compatibilidad)'
         type: boolean
         default: false
 
@@ -55,6 +55,13 @@ jobs:
         if: ${{ steps.toca.outputs.toca != 'none' }}
         run: node src/cli.js --seco --forza="${{ steps.toca.outputs.toca }}"
 
+      # Las figuras de Shiruvana vienen con fondo negro: lo quita y apunta el HTML al PNG local.
+      - name: Figura sin fondo
+        if: ${{ steps.toca.outputs.toca != 'none' }}
+        run: |
+          pip install --quiet pillow
+          python3 tools/recortar_figura.py semana.html
+
       # Ubuntu 24.04 bloquea el sandbox de Chrome (AppArmor): sin --no-sandbox no arranca.
       - name: Instalar fuentes y convertir a PNG
         if: ${{ steps.toca.outputs.toca != 'none' }}
@@ -67,6 +74,7 @@ jobs:
           ls -la semana.png
           mkdir -p docs && cp semana.png docs/ultimo-poster.png
 
+      # Forzar a mano = publicar ahora (--repetir). El cron nunca repite.
       - name: Publicar aviso o póster
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
@@ -79,7 +87,7 @@ jobs:
           fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.seco }}" = "true" ]; then
             node src/cli.js --seco --forza="$TOCA"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.repetir }}" = "true" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             node src/cli.js --forza="$TOCA" --repetir
           else
             node src/cli.js --forza="$TOCA"
@@ -94,6 +102,7 @@ jobs:
           path: |
             semana.png
             semana.html
+            figura.png
           if-no-files-found: warn
 
       - name: Guardar estado y póster
