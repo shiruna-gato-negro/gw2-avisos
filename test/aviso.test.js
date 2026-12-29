@@ -11,8 +11,11 @@ import { fileURLToPath } from 'node:url';
 import {
   buildEmbed,
   buildPayload,
+  buildClanReminderEmbed,
+  decideClanPublish,
   COLOR_SEMANA_CERRADA,
   COLOR_SEMANA_NUEVA,
+  COLOR_CLAN,
   decidePublish,
   discordTimestamp,
   emojiCount,
@@ -29,6 +32,7 @@ import {
   validateMessage,
 } from '../src/aviso.js';
 import { postMessage } from '../src/discord.js';
+import { armarPoster as armarPosterSemanaNueva, armarPosterSemanaCerrada } from '../src/poster.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = loadData();
@@ -155,13 +159,14 @@ test('el embed de semana nueva tiene color dorado, thumbnail oficial y footer Ar
     [
       '🔮 Wizard\'s Vault',
       '🐉 Raids',
-      '🌀 Convergences',
+      '🌌 Convergences',
       '🌀 Fractales',
       '🧭 Rift Hunting',
       '🏰 Misiones del Clan',
       '🐲 End of Dragons',
       '🛒 Tréboles místicos (por semana)',
       '🛒 Otros vendedores',
+      '🪙 Tokens de suministrador (por semana)',
       '⚔️ MvM',
       '🎄 Wintersday',
     ],
@@ -194,7 +199,7 @@ test('el embed de cierre tiene color violeta y las 3 secciones', () => {
 });
 
 test('fila de banderas del reset 2027-01-04 07:30 UTC', () => {
-  assert.equal(flagRow(1799047800), '(🇺🇸 23:30) (🇲🇽 01:30) (🇨🇴 02:30) (🇦🇷🇨🇱 04:30) (🇪🇸 08:30)');
+  assert.equal(flagRow(1799047800), '(🇺🇸 dom 23:30) (🇲🇽 01:30) (🇨🇴 02:30) (🇦🇷🇨🇱 04:30) (🇪🇸 08:30)');
   const embed = buildEmbed('weekly-close', CLOSE, data);
   const escaped = flagRow(1799047800).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   assert.match(embed.description, new RegExp(escaped));
@@ -246,7 +251,7 @@ test('sin festival no aparece la sección de festival', () => {
     festivales: { actualizado: data.festivales.actualizado, festivales: [] },
   };
   const embed = buildEmbed('weekly-new', MON, noFestival);
-  assert.equal(embed.fields.length, 10);
+  assert.equal(embed.fields.length, 11);
   assert.ok(!embed.fields.some((field) => field.name.startsWith('🎄')));
 });
 
@@ -345,16 +350,15 @@ test('los datos de iconos, semana y festivales están completos', () => {
     'jade-treasure',
     'treboles-misticos',
     'otros-vendedores',
+    'tokens-suministrador',
     'mvm',
     'festival',
   ]);
   const closeIds = semana.semanas.find((item) => item.id === 'weekly-close').secciones.map((section) => section.id);
   assert.deepEqual(closeIds, ['reclamar', 'tiempo', 'gastar']);
-  const caps = new Map(semana.vendedores.map((vendor) => [vendor.id, vendor.tope]));
-  assert.equal(caps.get('buy-4373'), 10);
-  assert.equal(caps.get('manfred-raids'), 15);
-  assert.equal(caps.get('dugan-mvm'), 5);
-  assert.equal(caps.get('gharr'), 42);
+  const textoGastar = semana.semanas.find((item) => item.id === 'weekly-close').secciones.find((s) => s.id === 'gastar').texto;
+  assert.ok(textoGastar.includes('Tokens de suministrador'));
+  assert.ok(!semana.vendedores);
 
   const festivales = JSON.parse(readFileSync(path.join(ROOT, 'datos/festivales.json'), 'utf8'));
   assert.equal(festivales.festivales.length, 1);
@@ -461,20 +465,20 @@ test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) =
     server.close();
   });
 
+  // weekly-close genera el HTML del póster; sin PNG no publica (sólo avisa)
   await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
-  assert.equal(requests.length, 1);
-  assert.match(requests[0].embeds[0].title, /Se cierra la semana/);
-  assert.match(JSON.stringify(requests[0]), /Convergences/);
-  const state = JSON.parse(await readFile(stateFile, 'utf8'));
-  assert.ok(state.published['weekly-close:2027-01-04']);
+  assert.equal(requests.length, 0);
 
   requests.length = 0;
   await run(['--forza=weekly-close', `--now=${FORCED_NOW}`]);
   assert.equal(requests.length, 0);
 
-  await run(['--forza=weekly-close', `--now=${FORCED_NOW}`, '--repetir']);
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].embeds[0].title, '🔮 Se cierra la semana');
+  // Con --seco se imprime el payload con image (sin publicar)
+  const seco = await run(['--seco', '--forza=weekly-close', `--now=${FORCED_NOW}`]);
+  const payload = JSON.parse(seco.stdout);
+  assert.equal(payload.embeds.length, 1);
+  assert.ok(payload.embeds[0].image, 'el embed trae image');
+  assert.ok(payload.embeds[0].image.url.includes('attachment://'), 'image usa attachment://');
 });
 
 test('workflow tiene el input forzar y repetir', () => {
@@ -485,9 +489,8 @@ test('workflow tiene el input forzar y repetir', () => {
   assert.match(workflow, /--forza=/);
   assert.match(workflow, /repetir:/);
   assert.match(workflow, /--repetir/);
-  assert.ok(!workflow.includes('!= "none"'));
-  assert.match(workflow, /= "weekly-close"/);
-  assert.match(workflow, /= "weekly-new"/);
+  assert.match(workflow, /forzar != 'none'/);
+  assert.match(workflow, /!= "none"/);
 });
 
 test('no queda formatUtcLabel ni el typo getUTDay', () => {
@@ -545,4 +548,120 @@ test('horarios del clan en hora AR, verificados para las fechas de referencia', 
     assert.equal(obtener('hour'), String(hora).padStart(2, '0'));
     assert.equal(obtener('minute'), String(minuto).padStart(2, '0'));
   }
+});
+
+test('flagRow antepone el día cuando otro país cae en otra fecha que Argentina', () => {
+  // 2027-06-01T12:00Z: AR es 09:00 (lunes), US es 05:00 (lunes) — mismo día
+  const mismoDia = flagRow(Math.floor(Date.parse('2027-06-01T12:00:00.000Z') / 1000));
+  assert.ok(mismoDia.includes('(🇺🇸 05:00)'), 'US mismo día: sin día antepuesto');
+  assert.ok(!mismoDia.includes('(🇺🇽 lun 05:00)'));
+
+  // 2027-01-02T03:00Z: AR es 00:00 (sábado 2/1), US es 19:00 del viernes 1/1
+  const otroDia = flagRow(Math.floor(Date.parse('2027-01-02T03:00:00.000Z') / 1000));
+  assert.ok(otroDia.includes('(🇺🇽 vie 19:00)') || otroDia.includes('(🇺🇸 vie 19:00)'), 'US otro día: día antepuesto');
+  assert.ok(otroDia.includes('(🇦🇷🇨🇱 00:00)'), 'AR sin día (es la referencia, combinada con CL)');
+});
+
+test('field Tokens de suministrador: 9 literales exactos de Pablo', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  const json = JSON.stringify(embed);
+  const literales = [
+    '[&BKgDAAA=]',
+    '[&BAwEAAA=]',
+    '[&BMwHAAA=]',
+    '[&BNYHAAA=]',
+    '[&BN4HAAA=]',
+    '[&BLsEAAA=]',
+    '[&BLYEAAA=]',
+    '[&BIYDAAA=]',
+    '[&BP4EAAA=]',
+  ];
+  for (const literal of literales) {
+    assert.ok(json.includes(literal), `Falta el literal: ${literal}`);
+  }
+  const field = embed.fields.find((f) => f.name === '🪙 Tokens de suministrador (por semana)');
+  assert.ok(field, 'Existe el field de Tokens de suministrador');
+  assert.ok(field.value.includes('Ciudadela Negra'));
+  assert.ok(field.value.includes('Arco del León'));
+  assert.ok(field.value.includes('Menos rentables'));
+  // Entre comillas invertidas para copiar con un toque
+  assert.ok(field.value.includes('`[&BKgDAAA=]`'), 'Ciudadela Negra entre backticks');
+  assert.ok(field.value.includes('`[&BAwEAAA=]`'), 'Arco del León entre backticks');
+});
+
+test('Convergences usa emoji 🌌 (no 🌀)', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  const json = JSON.stringify(embed);
+  assert.ok(json.includes('🌌 Convergences'), 'Convergences con 🌌');
+  assert.ok(!json.includes('🌀 Convergences'), 'Convergences sin 🌀');
+  // 🌀 queda solo para Fractales
+  const fractales = embed.fields.find((f) => f.name.startsWith('🌀'));
+  assert.ok(fractales, 'Fractales con 🌀');
+  assert.ok(fractales.name.includes('Fractales'));
+});
+
+test('validateEmbed acepta thumbnail de Shiruna (raw.githubusercontent)', () => {
+  const embed = buildEmbed('weekly-new', MON, data);
+  embed.thumbnail = { url: 'https://raw.githubusercontent.com/PabloSnchz/shiruvana/main/assets/shiruvana/shiruna-saluda.webp' };
+  assert.equal(validateEmbed(embed), true);
+});
+
+test('buildClanReminderEmbed: título, descripción, color y thumbnail Shiruna', () => {
+  const rec = {
+    id: 'misiones-clan',
+    emoji: '🛡️',
+    titulo: 'Misiones del Clan',
+    texto: 'Misiones del Clan: nuevas misiones aleatorias y recompensas para el Clan.',
+  };
+  const inicio = new Date(Date.UTC(2027, 0, 2, 18, 0, 0)); // sábado 2/1 15:00 AR = 18:00 UTC
+  const embed = buildClanReminderEmbed(rec, inicio, data);
+  assert.equal(embed.title, '🛡️ Misiones del Clan en 30 min');
+  assert.equal(embed.color, COLOR_CLAN);
+  assert.equal(embed.footer.text, FOOTER);
+  assert.equal(embed.thumbnail.url, 'https://raw.githubusercontent.com/PabloSnchz/shiruvana/main/assets/shiruvana/shiruna-saluda.webp');
+  assert.match(embed.description, /<t:\d+:F>/);
+  assert.match(embed.description, /<t:\d+:R>/);
+  assert.match(embed.description, /(🇺🇸|🇲🇽|🇨🇴|🇦🇷|🇪🇸)/);
+});
+
+test('decideClanPublish: ventana 35-1 min antes, clave id+fecha, sin duplicar', () => {
+  // Sábado 2/1 de 2027, 15:00 AR = 18:00 UTC. Ventana: 17:25 a 17:59 UTC.
+  const dentroVentana = '2027-01-02T17:30:00.000Z';
+  const before = '2027-01-02T17:20:00.000Z'; // antes de 35 min
+  const after = '2027-01-02T18:00:00.000Z'; // después del inicio
+
+  const due = decideClanPublish(dentroVentana, EMPTY, data);
+  assert.ok(due, 'Debería publicar dentro de la ventana');
+  assert.equal(due.id, 'clan-misiones-clan');
+  assert.ok(due.key.startsWith('clan:misiones-clan:'));
+
+  const antes = decideClanPublish(before, EMPTY, data);
+  assert.equal(antes, null, 'No debería publicar antes de 35 min');
+
+  const despues = decideClanPublish(after, EMPTY, data);
+  assert.equal(despues, null, 'No debería publicar después del inicio');
+
+  // Anti-duplicado: marcar publicado y verificar que no vuelve
+  const state = markPublished(EMPTY, due, dentroVentana);
+  const deNuevo = decideClanPublish(dentroVentana, state, data);
+  assert.equal(deNuevo, null, 'No debería duplicar');
+});
+
+test('poster.js: armar HTML de Semana nueva (lienzo 1200x1500)', () => {
+  const html = armarPosterSemanaNueva(new Date(MON), data);
+  assert.ok(html.includes('width: 1200px'), 'ancho 1200px');
+  assert.ok(html.includes('height: 1500px'), 'alto 1500px');
+  assert.ok(html.includes('Semana nueva'), 'título');
+  assert.ok(html.includes('[&BKgDAAA=]'), 'código Ciudadela Negra');
+  assert.ok(html.includes('[&BAwEAAA=]'), 'código Arco del León');
+  assert.ok(html.includes('render.guildwars2.com'), 'iconos oficiales');
+  assert.ok(html.includes('t:'), 'marcas de tiempo de Discord');
+});
+
+test('poster.js: armar HTML de Se cierra la semana (3 bloques)', () => {
+  const html = armarPosterSemanaCerrada(new Date(CLOSE), data);
+  assert.ok(html.includes('Se cierra la semana'), 'título');
+  assert.ok(html.includes('Reclamá'), 'bloque Reclamá');
+  assert.ok(html.includes('Si te queda tiempo'), 'bloque Si te queda tiempo');
+  assert.ok(html.includes('Gastá antes de que se renueve'), 'bloque Gastá');
 });

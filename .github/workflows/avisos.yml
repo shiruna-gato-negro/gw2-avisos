@@ -40,11 +40,24 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Decidir y publicar
+      - name: Generar HTML del póster
+        if: ${{ github.event.inputs.forzar != 'none' }}
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
-          if [ "${{ github.event.inputs.forzar }}" = "weekly-close" ] || [ "${{ github.event.inputs.forzar }}" = "weekly-new" ]; then
+          node src/cli.js --seco --forza="${{ github.event.inputs.forzar }}"
+
+      - name: Instalar fuentes y convertir a PNG
+        if: ${{ github.event.inputs.forzar != 'none' }}
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y fonts-noto-color-emoji
+          google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,1500 --screenshot=semana.png semana.html
+
+      - name: Publicar aviso o póster
+        env:
+          DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
+        run: |
+          if [ "${{ github.event.inputs.forzar }}" != "none" ]; then
             if [ "${{ github.event.inputs.repetir }}" = "true" ]; then
               node src/cli.js --forza="${{ github.event.inputs.forzar }}" --repetir
             else

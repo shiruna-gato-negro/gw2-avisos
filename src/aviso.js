@@ -35,6 +35,7 @@ export const SCHEDULES = Object.freeze([
 
 export const COLOR_SEMANA_NUEVA = 0xC8A24A;
 export const COLOR_SEMANA_CERRADA = 0x5B4B8A;
+export const COLOR_CLAN = 0xB23A48;
 
 export const FOOTER = 'Avisos GW2 · Gato Negro — © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Heart of Thorns, Path of Fire, End of Dragons, Secrets of the Obscure, Janthir Wilds, Visions of Eternity, and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation. All other trademarks are the property of their respective owners.';
 
@@ -42,15 +43,18 @@ export const SECTION_EMOJIS = new Set([
   '🔮',
   '🐉',
   '🌀',
+  '🌌',
   '🧭',
   '🏰',
   '🐲',
   '🛒',
   '⚔️',
   '🎄',
+  '🪙',
   '🌵',
   '🦗',
   '✨',
+  '🧑🏻‍🏫',
 ]);
 
 export const LIMITS = Object.freeze({
@@ -171,25 +175,92 @@ export function nextWeekdayAt(from, weekDay, hour, minute) {
   throw new Error('No se encontró el próximo día pedido');
 }
 
+/** Convierte hora de Argentina (America/Argentina/Buenos_Aires) a UTC. */
+export function argentinaToUtc(year, month, day, hour, minute) {
+  const assumed = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  });
+  const parts = formatter.formatToParts(assumed);
+  const get = (type) => parseInt(parts.find((p) => p.type === type)?.value, 10);
+  const arAsUTC = new Date(Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute')));
+  const offsetMs = arAsUTC.getTime() - assumed.getTime();
+  return new Date(assumed.getTime() - offsetMs);
+}
+
+/** Construye la próxima fecha de inicio (UTC) para un recordatorio del clan. */
+export function nextClanOccurrence(recordatorio, from) {
+  const start = toDate(from);
+  const dias = recordatorio.dias ?? [];
+  const hora = recordatorio.hora ?? 0;
+  const minuto = recordatorio.minuto ?? 0;
+  for (let i = 0; i < 8; i += 1) {
+    const day = addDays(startOfUtc(start), i);
+    if (!dias.includes(day.getUTCDay())) continue;
+    const utc = argentinaToUtc(
+      day.getUTCFullYear(),
+      day.getUTCMonth() + 1,
+      day.getUTCDate(),
+      hora,
+      minuto,
+    );
+    if (utc.getTime() >= start.getTime()) return utc;
+  }
+  throw new Error(`No se encontró el próximo día para ${recordatorio.id}`);
+}
+
 /** Fila de banderas con la hora real en cada zona (respeta horario de verano). */
 export function flagRow(unixSeconds) {
   if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) throw new Error('Unix inválido');
-  const date = new Date(Math.floor(unixSeconds) * 1000);
-  const format = (timeZone) => new Intl.DateTimeFormat('es-AR', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(date);
+  const unixMs = Math.floor(unixSeconds) * 1000;
+
+  /** Obtiene la fecha/hora local de una zona como un Date en UTC (para comparar fechas). */
+  const fechaEnZona = (timeZone) => {
+    const d = new Date(unixMs);
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false,
+    });
+    const parts = formatter.formatToParts(d);
+    const get = (type) => parseInt(parts.find((p) => p.type === type)?.value, 10);
+    return new Date(Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute')));
+  };
+
+  const argentina = fechaEnZona('America/Argentina/Buenos_Aires');
+  const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+
+  const format = (timeZone) => {
+    const formatter = new Intl.DateTimeFormat('es-AR', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    const time = formatter.format(new Date(unixMs));
+    const local = fechaEnZona(timeZone);
+    const isDifferentDay =
+      local.getUTCDate() !== argentina.getUTCDate() ||
+      local.getUTCMonth() !== argentina.getUTCMonth() ||
+      local.getUTCFullYear() !== argentina.getUTCFullYear();
+    if (isDifferentDay) {
+      const dayName = DIAS[local.getUTCDay()];
+      return `${dayName} ${time}`;
+    }
+    return time;
+  };
+
   const parts = [
     `(🇺🇸 ${format('America/Los_Angeles')})`,
     `(🇲🇽 ${format('America/Mexico_City')})`,
     `(🇨🇴 ${format('America/Bogota')})`,
   ];
-  const argentina = format('America/Argentina/Buenos_Aires');
+  const argentinaTime = format('America/Argentina/Buenos_Aires');
   const chile = format('America/Santiago');
-  if (argentina === chile) parts.push(`(🇦🇷🇨🇱 ${argentina})`);
-  else parts.push(`(🇦🇷 ${argentina})`, `(🇨🇱 ${chile})`);
+  if (argentinaTime === chile) parts.push(`(🇦🇷🇨🇱 ${argentinaTime})`);
+  else parts.push(`(🇦🇷 ${argentinaTime})`, `(🇨🇱 ${chile})`);
   parts.push(`(🇪🇸 ${format('Europe/Madrid')})`);
   return parts.join(' ');
 }
@@ -320,6 +391,53 @@ export function buildWeeklyCloseEmbed(scheduledAt, data) {
   };
 }
 
+/** Arma el embed de un recordatorio del clan (30 min antes). */
+export function buildClanReminderEmbed(recordatorio, scheduledAt, data) {
+  const scheduled = toDate(scheduledAt);
+  const unix = Math.floor(scheduled.getTime() / 1000);
+  const emoji = recordatorio.emoji ?? '🛡️';
+  const titulo = `${emoji} ${recordatorio.titulo} en 30 min`;
+  const description = `${flagRow(unix)} · ${discordTimestamp(unix, 'F')} (${discordTimestamp(unix, 'R')})`;
+  return {
+    title: titulo,
+    description,
+    color: COLOR_CLAN,
+    fields: [{ name: `${emoji} ${recordatorio.titulo}`, value: recordatorio.texto }],
+    thumbnail: { url: 'https://raw.githubusercontent.com/PabloSnchz/shiruvana/main/assets/shiruvana/shiruna-saluda.webp' },
+    footer: { text: FOOTER },
+  };
+}
+
+/** Decide si toca publicar un recordatorio del clan ahora (ventana 35-1 min antes). */
+export function decideClanPublish(now, state = { published: {} }, data) {
+  if (!data?.clan?.recordatorios) return null;
+  const nowMs = toMillis(now);
+  const published = normalizeState(state).published;
+  const candidates = [];
+  for (const rec of data.clan.recordatorios) {
+    let inicio;
+    try {
+      inicio = nextClanOccurrence(rec, new Date(nowMs));
+    } catch (e) {
+      continue;
+    }
+    const key = `clan:${rec.id}:${inicio.toISOString().slice(0, 10)}`;
+    if (published[key]) continue;
+    const inicioMs = inicio.getTime();
+    if (nowMs < inicioMs - 35 * MS_MINUTE) continue;
+    if (nowMs > inicioMs - 1 * MS_MINUTE) continue;
+    candidates.push({
+      id: `clan-${rec.id}`,
+      key,
+      scheduledAt: inicio.toISOString(),
+      embed: buildClanReminderEmbed(rec, inicio, data),
+    });
+  }
+  if (candidates.length === 0) return null;
+  candidates.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  return candidates[0];
+}
+
 /** Arma el embed de un aviso a partir de su hora programada y los datos. */
 export function buildEmbed(scheduleId, scheduledAt, data) {
   if (scheduleId === 'weekly-close') return buildWeeklyCloseEmbed(scheduledAt, data);
@@ -347,9 +465,10 @@ export function validateEmbed(embed) {
   if (footer !== FOOTER) throw new Error('Footer ArenaNet obligatorio ausente o incorrecto');
 
   if (!thumbnail?.url) throw new Error('Thumbnail oficial ausente');
-  if (!thumbnail.url.startsWith('https://render.guildwars2.com/')) {
-    throw new Error('Thumbnail no oficial');
-  }
+  const url = thumbnail.url;
+  const isRender = url.startsWith('https://render.guildwars2.com/');
+  const isShiruna = url.startsWith('https://raw.githubusercontent.com/PabloSnchz/shiruvana/');
+  if (!isRender && !isShiruna) throw new Error('Thumbnail no oficial');
 
   if (/@(everyone|here)\b/i.test(title)) throw new Error('El título no puede incluir @everyone ni @here');
   if (/@(everyone|here)\b/i.test(description)) throw new Error('La descripción no puede incluir @everyone ni @here');

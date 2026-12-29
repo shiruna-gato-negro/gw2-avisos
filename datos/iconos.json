@@ -15,6 +15,46 @@
       "id": 63,
       "nombre": "Reconocimiento astral",
       "url": "https://render.guildwars2.com/file/1856A01E331452E4C14E4C9CF4F818E3FAEF9B79/3124964.png"
+    },
+    "raids": {
+      "id": 477,
+      "nombre": "Weekly Raids",
+      "url": "https://render.guildwars2.com/file/9F5C23543CB8C715B7022635C10AA6D5011E74B3/1302679.png"
+    },
+    "fractales": {
+      "id": 261,
+      "nombre": "Weekly Fractals",
+      "url": "https://render.guildwars2.com/file/9A6791950A5F3EBD15C91C2942F1E3C8D5221B28/602779.png"
+    },
+    "convergences": {
+      "id": 404,
+      "nombre": "Convergences: Outer Nayos",
+      "url": "https://render.guildwars2.com/file/49B0902552EFD9E9A0A11C027CA3BBE3507C266B/3124849.png"
+    },
+    "rift-hunting": {
+      "id": 361,
+      "nombre": "Rift Hunting",
+      "url": "https://render.guildwars2.com/file/49B0902552EFD9E9A0A11C027CA3BBE3507C266B/3124849.png"
+    },
+    "jade-treasure": {
+      "id": 0,
+      "nombre": "Jade Treasure",
+      "url": "https://render.guildwars2.com/file/1856A01E331452E4C14E4C9CF4F818E3FAEF9B79/3124964.png"
+    },
+    "mvm": {
+      "id": 493,
+      "nombre": "World vs. World",
+      "url": "https://render.guildwars2.com/file/CB9804EB019416DD3D77920E9AFC4FB60F35660C/42677.png"
+    },
+    "wintersday": {
+      "id": 98,
+      "nombre": "Wintersday Daily",
+      "url": "https://render.guildwars2.com/file/C5CE0723E54B4B2F78A2E6E5496A04B54E7A65E6/602777.png"
+    },
+    "wizards-vault": {
+      "id": 63,
+      "nombre": "Astral Acclaim",
+      "url": "https://render.guildwars2.com/file/1856A01E331452E4C14E4C9CF4F818E3FAEF9B79/3124964.png"
     }
   }
 }

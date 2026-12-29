@@ -24,7 +24,7 @@
         },
         {
           "id": "convergences",
-          "emoji": "🌀",
+          "emoji": "🌌",
           "titulo": "Convergences",
           "texto": "Logros semanales de Outer Nayos, Mount Balrior y Nexus of Eternity (normal y modo desafío)."
         },
@@ -65,6 +65,12 @@
           "texto": "Manfred Njallson: Moneda mística 10 · Leivas (Arborstone): 5 Antique Summoning Stones · Gharr Leadclaw: 42 Astral Fluctuating Mass · Dive Master Astora: 10 Ornate Rusted Keys · Corazones de Janthir: 7 Shard of Lowland Shores, 7 Shard of Janthir Syntris, 20 Shard of Mistburned Barrens · Myung-Hee: estatuillas de jade · Se renuevan Refiners del homestead y Faction Provisioners"
         },
         {
+          "id": "tokens-suministrador",
+          "emoji": "🪙",
+          "titulo": "Tokens de suministrador (por semana)",
+          "texto": "**Ciudadela Negra** `[&BKgDAAA=]` — 7 por Esquirla de Obsidiana\n**Arco del León** `[&BAwEAAA=]` — 7 por Piedra de la Forja Mística\nMenos rentables: Profundidades `[&BMwHAAA=]` · Áurico `[&BNYHAAA=]` · Verdeante `[&BN4HAAA=]` · Caledon `[&BLsEAAA=]` · Rata Sum `[&BLYEAAA=]` · Hoelbrak `[&BIYDAAA=]` · Linde `[&BP4EAAA=]`"
+        },
+        {
           "id": "mvm",
           "emoji": "⚔️",
           "titulo": "MvM",
@@ -97,89 +103,9 @@
           "id": "gastar",
           "emoji": "🛒",
           "titulo": "Gastá antes de que se renueve",
-          "texto": "Monedas y tréboles con tope: usalos antes del reset."
+          "texto": "Monedas, tréboles y Tokens de suministrador (Ciudadela Negra y Arco del León): usalos antes del reset."
         }
       ]
-    }
-  ],
-  "vendedores": [
-    {
-      "id": "buy-4373",
-      "nombre": "BUY-4373",
-      "texto": "Trébol místico / fractales",
-      "tope": 10
-    },
-    {
-      "id": "manfred-raids",
-      "nombre": "Manfred Njallson",
-      "texto": "raids",
-      "tope": 15
-    },
-    {
-      "id": "liga-pvp",
-      "nombre": "Vendedor de liga PvP",
-      "texto": "compra",
-      "tope": 5
-    },
-    {
-      "id": "dugan-mvm",
-      "nombre": "Dugan",
-      "texto": "MvM",
-      "tope": 5
-    },
-    {
-      "id": "miyani-forja",
-      "nombre": "Miyani y asistentes de la Forja",
-      "texto": "combinados",
-      "tope": 10
-    },
-    {
-      "id": "manfred-moneda",
-      "nombre": "Manfred Njallson",
-      "texto": "Moneda mística",
-      "tope": 10
-    },
-    {
-      "id": "leivas",
-      "nombre": "Leivas (Arborstone)",
-      "texto": "Antique Summoning Stones",
-      "tope": 5
-    },
-    {
-      "id": "gharr",
-      "nombre": "Gharr Leadclaw",
-      "texto": "Astral Fluctuating Mass",
-      "tope": 42
-    },
-    {
-      "id": "dive-master",
-      "nombre": "Dive Master Astora",
-      "texto": "Ornate Rusted Keys",
-      "tope": 10
-    },
-    {
-      "id": "corazones-janthir",
-      "nombre": "Corazones de Janthir",
-      "texto": "7 Shard of Lowland Shores, 7 Shard of Janthir Syntris y 20 Shard of Mistburned Barrens",
-      "tope": 0
-    },
-    {
-      "id": "myung-hee",
-      "nombre": "Myung-Hee",
-      "texto": "estatuillas de jade",
-      "tope": 0
-    },
-    {
-      "id": "refiners",
-      "nombre": "Refiners del homestead",
-      "texto": "renuevan su oferta",
-      "tope": 0
-    },
-    {
-      "id": "faction-provisioners",
-      "nombre": "Faction Provisioners",
-      "texto": "renuevan su oferta",
-      "tope": 0
     }
   ]
 }
