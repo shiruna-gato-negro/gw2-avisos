@@ -7,15 +7,15 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { armarFormularioPoster, imagenPublicada } from '../src/cli.js';
+import { armarFormularioPoster, imagenPublicada, textoDelPoster } from '../src/cli.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const execFileAsync = promisify(execFile);
 const FORCED_NOW = '2027-01-06T12:00:00.000Z';
 
-test('el póster viaja como archivo PNG con nombre (no como «[object Object]»)', async () => {
+test('el póster viaja solo, como archivo PNG con nombre (sin embed: así Discord lo muestra grande)', async () => {
   const png = Buffer.alloc(20_000, 7);
-  const form = armarFormularioPoster({ title: '⚔️ Semana nueva' }, png, 'semana.png');
+  const form = armarFormularioPoster(png, 'semana.png');
   const cuerpo = await new Response(form).text();
   assert.match(cuerpo, /name="files\[0\]"; filename="semana\.png"/);
   assert.match(cuerpo, /Content-Type: image\/png/);
@@ -23,6 +23,13 @@ test('el póster viaja como archivo PNG con nombre (no como «[object Object]»)
   const payload = JSON.parse(form.get('payload_json'));
   assert.deepEqual(payload.attachments, [{ id: 0, filename: 'semana.png' }]);
   assert.deepEqual(payload.allowed_mentions, { parse: [] });
+  assert.equal(payload.embeds, undefined);
+});
+
+test('el texto de abajo es el embed del póster sin la imagen', () => {
+  const texto = textoDelPoster({ title: '⚔️ Semana nueva', image: { url: 'attachment://semana.png' }, fields: [] });
+  assert.equal(texto.image, undefined);
+  assert.equal(texto.title, '⚔️ Semana nueva');
 });
 
 test('imagen dentro del embed (attachment://): Discord devuelve attachments:[] y cuenta como publicada (v16h)', () => {
@@ -70,7 +77,7 @@ test('CLI --forza sin PNG: NO publica y sale con error (el run queda en rojo)', 
   assert.equal(pedidos.length, 0);
 });
 
-test('CLI --forza con PNG: publica multipart con la imagen, ?wait=true y marca el estado', async (t) => {
+test('CLI --forza con PNG: dos mensajes (imagen sola y debajo el texto) y marca el estado', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'gw2-con-png-'));
   const pngFile = path.join(dir, 'semana.png');
   await writeFile(pngFile, Buffer.alloc(20_000, 7));
@@ -80,24 +87,31 @@ test('CLI --forza con PNG: publica multipart con la imagen, ?wait=true y marca e
   const r = await correr(['--forza=weekly-new', `--now=${FORCED_NOW}`], env);
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /Publicado póster: weekly-new/);
-  assert.equal(pedidos.length, 1);
+  assert.match(r.stdout, /Publicado texto del póster: weekly-new/);
+  assert.equal(pedidos.length, 2);
   assert.match(pedidos[0].url, /wait=true/);
   assert.match(pedidos[0].tipo, /multipart\/form-data/);
   assert.match(pedidos[0].cuerpo, /filename="semana\.png"/);
+  assert.ok(!pedidos[0].cuerpo.includes('"embeds"'));
+  assert.match(pedidos[1].tipo, /application\/json/);
+  const texto = JSON.parse(Buffer.from(pedidos[1].cuerpo, 'latin1').toString('utf8'));
+  assert.equal(texto.embeds.length, 1);
+  assert.equal(texto.embeds[0].image, undefined);
   // No duplica sin --repetir
   const otra = await correr(['--forza=weekly-new', `--now=${FORCED_NOW}`], env);
   assert.match(otra.stdout, /Ya publicado/);
-  assert.equal(pedidos.length, 1);
+  assert.equal(pedidos.length, 2);
 });
 
-test('CLI: si Discord publica sin la imagen, el run falla y no marca el estado', async (t) => {
+test('CLI: si Discord publica sin la imagen, el run falla, no marca el estado y no manda el texto', async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), 'gw2-sin-adjunto-'));
   const pngFile = path.join(dir, 'semana.png');
   await writeFile(pngFile, Buffer.alloc(20_000, 7));
-  const { url } = await servidor(t, 0);
+  const { url, pedidos } = await servidor(t, 0);
   const env = { ...process.env, DISCORD_WEBHOOK_AVISOS: url, AVISOS_STATE: path.join(dir, 'state.json'),
     AVISOS_POSTER_PNG: pngFile, AVISOS_POSTER_HTML: path.join(dir, 'semana.html') };
   const r = await correr(['--forza=weekly-new', `--now=${FORCED_NOW}`], env);
   assert.equal(r.code, 1);
   assert.match(r.stderr, /0 imágenes adjuntas/);
+  assert.equal(pedidos.length, 1);
 });

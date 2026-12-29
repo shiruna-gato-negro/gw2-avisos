@@ -62,13 +62,14 @@ async function publish(state, due, now, statePath, webhook, force) {
 }
 
 /**
- * Arma el multipart del póster para el webhook de Discord.
+ * Arma el multipart del póster para el webhook de Discord: SOLO la imagen, sin
+ * embed (v16i). Dentro de un embed Discord la achica a ~400 px; suelta se ve
+ * grande. El texto va en un segundo mensaje debajo.
  * El archivo va como Blob CON nombre: un ReadStream en FormData se manda como el
  * texto «[object Object]» y Discord no recibe ninguna imagen (v16e).
  */
-export function armarFormularioPoster(embed, pngBuffer, nombre = 'semana.png') {
+export function armarFormularioPoster(pngBuffer, nombre = 'semana.png') {
   const payload = {
-    embeds: [embed],
     attachments: [{ id: 0, filename: nombre }],
     allowed_mentions: { parse: [] },
   };
@@ -76,6 +77,12 @@ export function armarFormularioPoster(embed, pngBuffer, nombre = 'semana.png') {
   formData.append('payload_json', JSON.stringify(payload));
   formData.append('files[0]', new Blob([pngBuffer], { type: 'image/png' }), nombre);
   return formData;
+}
+
+/** Embed de texto que va debajo del póster: el de buildPosterEmbed sin la imagen. */
+export function textoDelPoster(embed) {
+  const { image, ...texto } = embed;
+  return texto;
 }
 
 /**
@@ -102,8 +109,8 @@ async function publishPoster(state, due, now, statePath, webhook, pngFile, force
     console.error(`El PNG del póster pesa ${png.length} bytes: Chrome no lo generó bien. No publico.`);
     process.exit(1);
   }
-  const embed = buildPosterEmbed(due.id, due.scheduledAt, data);
-  const formData = armarFormularioPoster(embed, png, path.basename(pngFile));
+  const embed = textoDelPoster(buildPosterEmbed(due.id, due.scheduledAt, data));
+  const formData = armarFormularioPoster(png, path.basename(pngFile));
 
   try {
     const response = await fetch(`${webhook}${webhook.includes('?') ? '&' : '?'}wait=true`, { method: 'POST', body: formData });
@@ -120,9 +127,18 @@ async function publishPoster(state, due, now, statePath, webhook, pngFile, force
     process.exit(1);
   }
 
+  // El póster ya salió: se marca YA, así un fallo del texto nunca duplica la imagen.
   const next = markPublished(state, due, now);
   fs.writeFileSync(statePath, `${JSON.stringify(next, null, 2)}\n`);
   console.log(`Publicado póster: ${due.id} (${due.key})`);
+
+  try {
+    await postMessage(webhook, buildPayload(embed));
+    console.log(`Publicado texto del póster: ${due.id}`);
+  } catch (error) {
+    console.error(`El póster salió pero el texto de abajo no: ${error.message}`);
+    process.exit(1);
+  }
   process.exit(0);
 }
 
@@ -163,7 +179,7 @@ async function main() {
     fs.writeFileSync(POSTER_HTML, html, 'utf8');
 
     if (args.seco) {
-      console.log(JSON.stringify(buildPayload(buildPosterEmbed(args.forza, due.scheduledAt, data)), null, 2));
+      console.log(JSON.stringify(buildPayload(textoDelPoster(buildPosterEmbed(args.forza, due.scheduledAt, data))), null, 2));
       process.exit(0);
       return;
     }
