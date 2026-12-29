@@ -652,15 +652,19 @@ test('decideClanPublish: ventana 35-1 min antes, clave id+fecha, sin duplicar', 
   assert.equal(deNuevo, null, 'No debería duplicar');
 });
 
-test('poster.js: armar HTML de Semana nueva (lienzo 1200x1500)', () => {
+test('poster.js: armar HTML de Semana nueva (lienzo 1200x1500, plantilla de Pablo)', () => {
   const html = armarPosterSemanaNueva(new Date(MON), data);
   assert.ok(html.includes('width: 1200px'), 'ancho 1200px');
   assert.ok(html.includes('height: 1500px'), 'alto 1500px');
   assert.ok(html.includes('Semana nueva'), 'título');
-  assert.ok(html.includes('[&BKgDAAA=]'), 'código Ciudadela Negra');
-  assert.ok(html.includes('[&BAwEAAA=]'), 'código Arco del León');
+  assert.ok(html.includes('[&amp;BKgDAAA=]'), 'código Ciudadela Negra (HTML-escaped)');
+  assert.ok(html.includes('[&amp;BAwEAAA=]'), 'código Arco del León (HTML-escaped)');
   assert.ok(html.includes('render.guildwars2.com'), 'iconos oficiales');
-  assert.ok(html.includes('t:'), 'marcas de tiempo de Discord');
+  assert.ok(html.includes('class="gato"'), 'gato SVG de Pablo');
+  assert.ok(html.includes('class="shiru"'), 'figura Shiruna');
+  assert.ok(html.includes('card vio'), 'tarjeta violeta (PvE)');
+  assert.ok(html.includes('card tur'), 'tarjeta turquesa (cuenta/MvM/festival)');
+  assert.ok(!html.includes('ICONO_'), 'sin marcadores ICONO_ sin reemplazar');
 });
 
 test('poster.js: armar HTML de Se cierra la semana (3 bloques)', () => {

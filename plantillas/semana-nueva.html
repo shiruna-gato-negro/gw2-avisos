@@ -1,0 +1,173 @@
+<!doctype html>
+<!--
+  Plantilla de referencia — póster «Semana nueva» (Avisos GW2 · Gato Negro)
+  Diseño: Shiruvana, 2026-12-29 (maqueta v2 aprobada por Pablo).
+  Uso: Shiruna la porta a un generador (src/poster.js) que reemplaza los datos de ejemplo
+  por los reales y la convierte a PNG con el Chrome del runner:
+    google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,1500 --screenshot=semana.png semana.html
+  Lienzo fijo 1200 x 1500. Paleta de La Guarida: ámbar #E8B34B (economía),
+  violeta #9B82FF (PvE), turquesa #2EC4B6 (cuenta / MvM / festival).
+  Los datos de ejemplo corresponden a la semana del 2027-01-04.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0D0C12; --panel: #18161F; --line: #343044;
+    --txt: #ECE8F2; --dim: #968FA5; --sub: #CDC8D7;
+    --amb: #E8B34B; --vio: #9B82FF; --tur: #2EC4B6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 1500px; overflow: hidden; }
+  body {
+    font-family: "DejaVu Sans", "Noto Sans", "Noto Color Emoji", sans-serif;
+    color: var(--txt);
+    background:
+      radial-gradient(520px 380px at 1000px 120px, rgba(88, 64, 190, .55), transparent 70%),
+      radial-gradient(460px 320px at 80px 40px, rgba(120, 88, 24, .45), transparent 70%),
+      var(--bg);
+    padding: 40px 60px;
+    position: relative;
+  }
+  .serif { font-family: "DejaVu Serif", "Noto Serif", serif; }
+
+  /* Cabecera */
+  .head { display: flex; gap: 22px; align-items: center; height: 150px; }
+  .gato { width: 104px; height: 104px; }
+  .marca { color: var(--amb); font-weight: 700; font-size: 22px; letter-spacing: .5px; }
+  .titulo { font-size: 58px; font-weight: 700; line-height: 1.05; }
+  .fechas { color: var(--dim); font-size: 21px; margin-top: 6px; }
+
+  /* Shiruvana */
+  .shiru { position: absolute; right: 30px; top: 18px; height: 430px; z-index: 1;
+           filter: drop-shadow(0 10px 30px rgba(0,0,0,.6)); }
+  .globo { position: absolute; left: 500px; top: 190px; width: 290px; z-index: 2;
+           background: #241E3A; border: 2px solid var(--vio); border-radius: 16px; padding: 14px 18px; }
+  .globo::after { content: ""; position: absolute; right: -16px; top: 30px;
+           border: 9px solid transparent; border-left: 16px solid var(--vio); }
+  .globo b { display: block; font-size: 19px; }
+  .globo span { color: #CDC6E1; font-size: 17px; }
+  .firma { position: absolute; left: 500px; top: 288px; width: 290px; text-align: right;
+           color: var(--vio); font-weight: 700; font-size: 15px; z-index: 2; }
+
+  /* Horarios */
+  .reset { position: relative; z-index: 2; width: 780px; margin-top: 140px;
+           background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 24px 18px; }
+  .etq { color: var(--amb); font-weight: 700; font-size: 15px; letter-spacing: .4px; }
+  .chips { display: flex; gap: 10px; margin-top: 12px; }
+  .chip { display: flex; align-items: center; gap: 12px; background: #2C283A; border-radius: 12px; padding: 9px 12px; }
+  .chip .p { font-size: 20px; }
+  .chip .h { font-size: 19px; font-weight: 700; }
+  .chip.base { background: var(--amb); color: #1A1408; }
+
+  /* Tarjetas */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 24px; }
+  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+          padding: 22px 20px 18px; min-height: 158px; overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--c); }
+  .card .top { display: flex; gap: 14px; align-items: center; }
+  .icono { width: 46px; height: 46px; border-radius: 10px; border: 2px solid var(--c); background: #22202C; padding: 3px; }
+  .tag { color: var(--c); font-weight: 700; font-size: 12px; letter-spacing: .6px; }
+  .card h3 { font-size: 21px; }
+  .card p { color: var(--sub); font-size: 16px; line-height: 1.5; margin-top: 14px; }
+  .card p b { color: var(--c); }
+  .vio { --c: var(--vio); } .tur { --c: var(--tur); } .amb { --c: var(--amb); }
+
+  /* Economía */
+  .tokens { margin-top: 24px; background: #1E1910; border: 2px solid var(--amb); border-radius: 18px; padding: 20px 26px 22px; }
+  .tokens .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 12px; }
+  .tokens h4 { color: var(--amb); font-size: 28px; }
+  .tokens .por { font-size: 17px; margin-top: 4px; }
+  .codigo { display: inline-block; margin-top: 12px; font-family: "DejaVu Sans Mono", monospace; font-weight: 700;
+            font-size: 16px; color: var(--tur); background: #0E0C0A; border: 1px solid #5A4620; border-radius: 8px; padding: 6px 16px; }
+  .treboles { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 26px 16px; }
+  .fila { display: grid; grid-template-columns: 330px 1fr 44px; align-items: center; gap: 16px; height: 27px; font-size: 17px; }
+  .barra { height: 16px; border-radius: 6px; background: #24212E; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--amb); border-radius: 6px; }
+  .fila .n { color: var(--amb); font-weight: 700; font-size: 18px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; }
+  .mas { color: var(--dim); font-size: 14px; margin-top: 18px; }
+  .legal { color: #6E687D; font-size: 10.5px; line-height: 1.35; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+  <!-- Figura oficial de Shiruvana (DEC-048). Pose por aviso: semana nueva = señala,
+       se cierra = pensando, festival que arranca = festeja. -->
+  <img class="shiru" src="https://raw.githubusercontent.com/PabloSnchz/shiruvana/main/assets/shiruvana/cuerpo-senala.webp" alt="">
+  <div class="globo"><b>¡Arrancó la semana!</b><span>Esto es lo que se renovó.</span></div>
+  <div class="firma">— Shiruvana</div>
+
+  <header class="head">
+    <!-- Marca oficial Gato Negro (la-guarida/assets/brand/gato-negro.svg, sin modificar) -->
+    <svg class="gato" viewBox="0 0 32 32" role="img" aria-label="Gato Negro">
+      <rect x="1" y="1" width="30" height="30" rx="8" fill="#232A3A" stroke="#7B5CFF"/>
+      <path d="M8 25V12l3-5 3 4h4l3-4 3 5v13c0 1-1 2-2 2H10c-1 0-2-1-2-2z" fill="#0F1117"/>
+      <ellipse cx="13" cy="17" rx="1.6" ry="2.2" fill="#F2B94B"/>
+      <ellipse cx="19" cy="17" rx="1.6" ry="2.2" fill="#F2B94B"/>
+    </svg>
+    <div>
+      <div class="marca">GATO NEGRO</div>
+      <div class="titulo serif">Semana nueva</div>
+      <div class="fechas">lunes 4 al domingo 10 de enero · 2027</div>
+    </div>
+  </header>
+
+  <section class="reset">
+    <div class="etq">RESET SEMANAL</div>
+    <div class="chips">
+      <div class="chip"><span class="p">🇺🇸</span><span class="h">dom 23:30</span></div>
+      <div class="chip"><span class="p">🇲🇽</span><span class="h">01:30</span></div>
+      <div class="chip"><span class="p">🇨🇴</span><span class="h">02:30</span></div>
+      <div class="chip base"><span class="p">🇦🇷🇨🇱</span><span class="h">04:30</span></div>
+      <div class="chip"><span class="p">🇪🇸</span><span class="h">08:30</span></div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card tur"><div class="top"><img class="icono" src="ICONO_WIZARDS_VAULT" alt=""><div><div class="tag">CUENTA</div><h3>Wizard's Vault</h3></div></div>
+      <p>Objetivos y recompensas<br>semanales nuevos.</p></div>
+    <div class="card vio"><div class="top"><img class="icono" src="ICONO_RAIDS" alt=""><div><div class="tag">PVE</div><h3>Raids</h3></div></div>
+      <p>Alas y encuentros:<br><b>Magnetite Shards extra</b></p></div>
+    <div class="card vio"><div class="top"><img class="icono" src="ICONO_FRACTALES" alt=""><div><div class="tag">PVE</div><h3>Fractales</h3></div></div>
+      <p>Fractal Fighter:<br><b>Cache + 2 de oro</b></p></div>
+    <div class="card vio"><div class="top"><img class="icono" src="ICONO_CONVERGENCES" alt=""><div><div class="tag">PVE</div><h3>Convergences</h3></div></div>
+      <p>Outer Nayos · Mount Balrior<br>Nexus of Eternity (+ desafío)</p></div>
+    <div class="card vio"><div class="top"><img class="icono" src="ICONO_RIFTS" alt=""><div><div class="tag">PVE</div><h3>Rift Hunting</h3></div></div>
+      <p>Incursions nuevas y<br><b>3 mapas con grietas</b></p></div>
+    <div class="card vio"><div class="top"><img class="icono" src="ICONO_JADE" alt=""><div><div class="tag">PVE</div><h3>End of Dragons</h3></div></div>
+      <p>Jade Treasure Recovery<br>en las 4 metas de Cantha</p></div>
+  </section>
+
+  <section class="tokens">
+    <div class="etq">ECONOMÍA · TOKENS DE SUMINISTRADOR · 7 POR SEMANA</div>
+    <div class="dos">
+      <div><h4 class="serif">Ciudadela Negra</h4><div class="por">por Esquirla de Obsidiana</div><span class="codigo">[&amp;BKgDAAA=]</span></div>
+      <div><h4 class="serif">Arco del León</h4><div class="por">por Piedra de la Forja Mística</div><span class="codigo">[&amp;BAwEAAA=]</span></div>
+    </div>
+  </section>
+
+  <section class="treboles">
+    <div class="etq" style="margin-bottom:10px">TRÉBOLES MÍSTICOS · TOPE SEMANAL</div>
+    <!-- ancho de barra = tope / tope máximo (15) -->
+    <div class="fila"><span>BUY-4373 · fractales</span><div class="barra"><i style="width:66.7%"></i></div><span class="n">10</span></div>
+    <div class="fila"><span>Manfred Njallson · raids</span><div class="barra"><i style="width:100%"></i></div><span class="n">15</span></div>
+    <div class="fila"><span>Vendedor de liga PvP</span><div class="barra"><i style="width:33.3%"></i></div><span class="n">5</span></div>
+    <div class="fila"><span>Dugan · MvM</span><div class="barra"><i style="width:33.3%"></i></div><span class="n">5</span></div>
+    <div class="fila"><span>Miyani y asistentes de la Forja</span><div class="barra"><i style="width:66.7%"></i></div><span class="n">10</span></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card tur"><div class="top"><img class="icono" src="ICONO_MVM" alt=""><div><div class="tag">MVM</div><h3>Nuevos enfrentamientos</h3></div></div>
+      <p>EU vie 15:00 · NA vie 23:00 (hora 🇦🇷)<br><b>Transcendent Chests reiniciados</b></p></div>
+    <div class="card tur"><div class="top"><img class="icono" src="ICONO_FESTIVAL" alt=""><div><div class="tag">FESTIVAL</div><h3>Wintersday</h3></div></div>
+      <p>Logro semanal «Wintersday Festivities»<br><b>Termina el 5 de enero</b></p></div>
+  </section>
+
+  <div class="mas">Más: Moneda mística 10 · Antique Summoning Stones 5 · Astral Fluctuating Mass 42 · Ornate Rusted Keys 10 · Shards de Janthir · Myung-Hee</div>
+  <div class="legal">Avisos GW2 · Gato Negro — © ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2, Heart of Thorns, Path of Fire, End of Dragons, Secrets of the Obscure, Janthir Wilds, Visions of Eternity, and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation. All other trademarks are the property of their respective owners.</div>
+</body>
+</html>

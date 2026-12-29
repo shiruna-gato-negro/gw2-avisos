@@ -10,7 +10,7 @@ on:
       seco:
         description: 'Solo imprimir el mensaje (sin publicar)'
         type: boolean
-        default: true
+        default: false
       forzar:
         description: 'Forzar un aviso para la semana en curso'
         type: choice
@@ -40,20 +40,19 @@ jobs:
         with:
           node-version: '24'
 
-      # Determinar qué aviso toca (forzar manual o decidePublish con state.json)
+      # Determinar qué aviso toca (forzar manual en dispatch, o decidePublish en cron)
       - name: Toca qué aviso
         id: toca
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
-          if [ "${{ github.event.inputs.forzar }}" != "none" ]; then
-            echo "toca=${{ github.event.inputs.forzar }}" >> $GITHUB_OUTPUT
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.forzar }}" != "none" ]; then
+            echo "toca=${{ github.event.inputs.forzar }}" >> "$GITHUB_OUTPUT"
           else
-            TOCA=$(node src/cli.js --que-toca)
-            echo "toca=$TOCA" >> $GITHUB_OUTPUT
+            node src/cli.js --que-toca >> "$GITHUB_OUTPUT"
           fi
 
-      # Generar HTML del póster solo si hay algo que tocar
+      # Generar HTML del póster solo si hay algo que tocar (weekly-new o weekly-close)
       - name: Generar HTML del póster
         if: ${{ steps.toca.outputs.toca != 'none' }}
         env:
@@ -75,12 +74,11 @@ jobs:
         run: |
           TOCA="${{ steps.toca.outputs.toca }}"
           if [ "$TOCA" = "none" ]; then
-            echo "Nada para publicar ahora."
+            # Sin aviso semanal: correr recordatorios del clan (AV-4)
+            node src/cli.js
             exit 0
           fi
-          if [ "${{ github.event.inputs.seco }}" = "true" ]; then
-            node src/cli.js --seco --forza="$TOCA"
-          elif [ "${{ github.event.inputs.repetir }}" = "true" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.repetir }}" = "true" ]; then
             node src/cli.js --forza="$TOCA" --repetir
           else
             node src/cli.js --forza="$TOCA"
