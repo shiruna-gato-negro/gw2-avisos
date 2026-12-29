@@ -196,7 +196,7 @@ export function nextClanOccurrence(recordatorio, from) {
   const dias = recordatorio.dias ?? [];
   const hora = recordatorio.hora ?? 0;
   const minuto = recordatorio.minuto ?? 0;
-  for (let i = 0; i < 8; i += 1) {
+  for (let i = -1; i < 8; i += 1) {
     const day = addDays(startOfUtc(start), i);
     if (!dias.includes(day.getUTCDay())) continue;
     const utc = argentinaToUtc(
@@ -436,6 +436,38 @@ export function decideClanPublish(now, state = { published: {} }, data) {
   if (candidates.length === 0) return null;
   candidates.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   return candidates[0];
+}
+
+/** Arma el embed corto que acompaña al póster (imagen lleva el resto del contenido). */
+export function buildPosterEmbed(scheduleId, scheduledAt, data) {
+  const scheduled = new Date(scheduledAt);
+  const reset = new Date(
+    Date.UTC(scheduled.getUTCFullYear(), scheduled.getUTCMonth(), scheduled.getUTCDate(), 7, 30, 0),
+  );
+  const resetUnix = Math.floor(reset.getTime() / 1000);
+  const esNueva = scheduleId === 'weekly-new';
+  const title = esNueva ? '⚔️ Semana nueva' : '🔮 Se cierra la semana';
+  const color = esNueva ? COLOR_SEMANA_NUEVA : COLOR_SEMANA_CERRADA;
+  const icon = data.iconos.iconos['reconocimiento-astral']
+    ?? data.iconos.iconos['moneda-mistica']
+    ?? data.iconos.iconos['trefebol-mistico'];
+
+  const ciudadela = '`[&BKgDAAA=]`';
+  const leon = '`[&BAwEAAA=]`';
+  const menosRentables = 'Profundidades `[&BMwHAAA=]` · Áurico `[&BNYHAAA=]` · Verdeante `[&BN4HAAA=]` · Caledon `[&BLsEAAA=]` · Rata Sum `[&BLYEAAA=]` · Hoelbrak `[&BIYDAAA=]` · Linde `[&BP4EAAA=]`';
+
+  return {
+    title,
+    description: `Reset semanal: ${discordTimestamp(resetUnix, 'F')} (${discordTimestamp(resetUnix, 'R')})`,
+    color,
+    fields: [{
+      name: '🪙 Tokens de suministrador (por semana)',
+      value: `Ciudadela Negra ${ciudadela} — 7 por Esquirla de Obsidiana\nArco del León ${leon} — 7 por Piedra de la Forja Mística\nMenos rentables: ${menosRentables}`,
+    }],
+    image: { url: 'attachment://semana.png' },
+    thumbnail: { url: icon.url },
+    footer: { text: FOOTER },
+  };
 }
 
 /** Arma el embed de un aviso a partir de su hora programada y los datos. */

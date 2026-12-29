@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   decidePublish,
   decideClanPublish,
+  buildPosterEmbed,
   forcedDue,
   loadData,
   markPublished,
@@ -11,19 +12,20 @@ import {
   buildPayload,
 } from './aviso.js';
 import { postMessage } from './discord.js';
-import { armarPoster as armarPosterSemanaNueva, armarPosterSemanaCerrada } from './poster.js';
+import { armarPosterSemanaNueva, armarPosterSemanaCerrada } from './poster.js';
 
 const POSTER_HTML = path.resolve(process.env.AVISOS_POSTER_HTML || 'semana.html');
 const POSTER_PNG = path.resolve(process.env.AVISOS_POSTER_PNG || 'semana.png');
 
 function parseArgs(argv) {
-  const args = { seco: false, now: null, forza: null, repetir: false, help: false };
+  const args = { seco: false, now: null, forza: null, repetir: false, queToca: false, help: false };
   for (const arg of argv) {
     if (arg === '--seco') args.seco = true;
     else if (arg.startsWith('--now=')) args.now = arg.slice('--now='.length);
     else if (arg.startsWith('--forza=')) args.forza = arg.slice('--forza='.length);
     else if (arg === '--repetir' || arg === '--repetir=true') args.repetir = true;
     else if (arg === '--repetir=false') args.repetir = false;
+    else if (arg === '--que-toca') args.queToca = true;
     else if (arg === '--help' || arg === '-h') args.help = true;
     else throw new Error(`Opción desconocida: ${arg}`);
   }
@@ -37,14 +39,6 @@ function readState(file) {
     if (error.code === 'ENOENT') return normalizeState({});
     throw new Error(`No se pudo leer ${file}: ${error.message}`);
   }
-}
-
-function embedConImagen(embed, pngFile) {
-  return {
-    ...embed,
-    image: { url: `attachment://${pngFile}` },
-    description: embed.description.split('\n')[0],
-  };
 }
 
 async function publish(state, due, now, statePath, webhook, force) {
@@ -66,13 +60,14 @@ async function publish(state, due, now, statePath, webhook, force) {
   process.exit(0);
 }
 
-async function publishPoster(state, due, now, statePath, webhook, pngFile, force) {
+async function publishPoster(state, due, now, statePath, webhook, pngFile, force, data) {
   if (!force && isPublished(state, due.key)) {
     console.log(`Ya publicado: ${due.id} (${due.key})`);
     process.exit(0);
   }
 
-  const payload = { embeds: [embedConImagen(due.embed, path.basename(pngFile))], allowed_mentions: { parse: [] } };
+  const embed = buildPosterEmbed(due.id, due.scheduledAt, data);
+  const payload = { embeds: [embed], allowed_mentions: { parse: [] } };
   const formData = new FormData();
   formData.append('payload_json', JSON.stringify(payload));
   formData.append('files[0]', fs.createReadStream(pngFile));
@@ -94,10 +89,16 @@ async function publishPoster(state, due, now, statePath, webhook, pngFile, force
   process.exit(0);
 }
 
+function queToca(state, data, forza) {
+  if (forza) return forza;
+  const due = decidePublish(new Date(), state, data);
+  return due ? due.id : 'none';
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('Uso: node src/cli.js [--seco] [--forza=<weekly-close|weekly-new>] [--repetir] [--now=ISO8601]');
+    console.log('Uso: node src/cli.js [--seco] [--forza=<weekly-close|weekly-new>] [--repetir] [--que-toca] [--now=ISO8601]');
     process.exit(0);
     return;
   }
@@ -109,6 +110,12 @@ async function main() {
   const statePath = path.resolve(process.env.AVISOS_STATE || 'state.json');
   const state = readState(statePath);
 
+  if (args.queToca) {
+    console.log(`toca=${queToca(state, data, args.forza)}`);
+    process.exit(0);
+    return;
+  }
+
   if (args.forza) {
     const due = forcedDue(args.forza, now, data);
 
@@ -119,7 +126,7 @@ async function main() {
     fs.writeFileSync(POSTER_HTML, html, 'utf8');
 
     if (args.seco) {
-      console.log(JSON.stringify(buildPayload(embedConImagen(due.embed, path.basename(POSTER_PNG))), null, 2));
+      console.log(JSON.stringify(buildPayload(buildPosterEmbed(args.forza, due.scheduledAt, data)), null, 2));
       process.exit(0);
       return;
     }
@@ -143,7 +150,7 @@ async function main() {
       process.exit(1);
       return;
     }
-    await publishPoster(state, due, now, statePath, webhook, POSTER_PNG, args.repetir || force);
+    await publishPoster(state, due, now, statePath, webhook, POSTER_PNG, args.repetir, data);
     return;
   }
 

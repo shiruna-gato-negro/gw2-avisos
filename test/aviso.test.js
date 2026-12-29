@@ -30,9 +30,12 @@ import {
   SECTION_EMOJIS,
   validateEmbed,
   validateMessage,
+  nextClanOccurrence,
+  buildPosterEmbed,
+  MS_MINUTE,
 } from '../src/aviso.js';
 import { postMessage } from '../src/discord.js';
-import { armarPoster as armarPosterSemanaNueva, armarPosterSemanaCerrada } from '../src/poster.js';
+import { armarPosterSemanaNueva, armarPosterSemanaCerrada } from '../src/poster.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = loadData();
@@ -481,7 +484,7 @@ test('CLI --forza publica, no duplica y --repetir publica otra vez', async (t) =
   assert.ok(payload.embeds[0].image.url.includes('attachment://'), 'image usa attachment://');
 });
 
-test('workflow tiene el input forzar y repetir', () => {
+test('workflow tiene el input forzar y repetir, paso toca y pasos de póster condicionales', () => {
   const workflow = readFileSync(path.join(ROOT, '.github/workflows/avisos.yml'), 'utf8');
   assert.match(workflow, /forzar:/);
   assert.match(workflow, /weekly-close/);
@@ -489,8 +492,10 @@ test('workflow tiene el input forzar y repetir', () => {
   assert.match(workflow, /--forza=/);
   assert.match(workflow, /repetir:/);
   assert.match(workflow, /--repetir/);
-  assert.match(workflow, /forzar != 'none'/);
-  assert.match(workflow, /!= "none"/);
+  assert.match(workflow, /steps\.toca\.outputs\.toca != 'none'/);
+  assert.match(workflow, /--que-toca/);
+  assert.match(workflow, /virtual-time-budget=8000/);
+  assert.match(workflow, /file:\/\/\$PWD\/semana\.html/);
 });
 
 test('no queda formatUtcLabel ni el typo getUTDay', () => {
@@ -664,4 +669,57 @@ test('poster.js: armar HTML de Se cierra la semana (3 bloques)', () => {
   assert.ok(html.includes('Reclamá'), 'bloque Reclamá');
   assert.ok(html.includes('Si te queda tiempo'), 'bloque Si te queda tiempo');
   assert.ok(html.includes('Gastá antes de que se renueve'), 'bloque Gastá');
+});
+test('nextClanOccurrence arranca un día antes (MvM de las 23:00 AR se avisa a las 01:37 UTC del día siguiente)', () => {
+  const data = loadData();
+  const runMvm = data.clan.recordatorios.find((r) => r.id === 'run-mvm');
+  const inicio = nextClanOccurrence(runMvm, new Date('2026-12-30T01:37:00.000Z'));
+  assert.equal(inicio.toISOString(), '2026-12-30T02:00:00.000Z');
+  const faltan = (inicio.getTime() - Date.parse('2026-12-30T01:37:00.000Z')) / MS_MINUTE;
+  assert.equal(faltan, 23);
+});
+
+test('nextClanOccurrence training fractales: viernes 21:00 AR → sábado 00:00 UTC', () => {
+  const data = loadData();
+  const training = data.clan.recordatorios.find((r) => r.id === 'training-fractales');
+  const inicio = nextClanOccurrence(training, new Date('2027-01-01T23:37:00.000Z'));
+  assert.equal(inicio.toISOString(), '2027-01-02T00:00:00.000Z');
+});
+
+test('poster HTML de Semana nueva: sin <t:, **, backtick, [banderas] ni 58960; tiene lun y 04:30 para reset 1799047800', () => {
+  const data = loadData();
+  const html = armarPosterSemanaNueva(new Date(1799047800 * 1000), data);
+  assert.ok(!html.includes('<t:'), 'sin marcas de tiempo de Discord en la imagen');
+  assert.ok(!html.includes('**'), 'sin negritas Markdown en la imagen');
+  assert.ok(!html.includes('`'), 'sin comillas invertidas en la imagen');
+  assert.ok(!html.includes('[banderas]'), 'sin texto de relleno de banderas');
+  assert.ok(!html.includes('58960'), 'sin año incorrecto de fechaAR');
+  assert.ok(html.includes('lun'), 'tiene día abreviado lun');
+  assert.ok(html.includes('04:30'), 'tiene hora 04:30 (reset AR)');
+});
+
+test('poster HTML de Se cierra la semana: sin <t:, **, backtick, [banderas] ni 58960', () => {
+  const data = loadData();
+  const html = armarPosterSemanaCerrada(new Date(1799047800 * 1000), data);
+  assert.ok(!html.includes('<t:'), 'sin marcas de tiempo de Discord en la imagen');
+  assert.ok(!html.includes('**'), 'sin negritas Markdown en la imagen');
+  assert.ok(!html.includes('`'), 'sin comillas invertidas en la imagen');
+  assert.ok(!html.includes('[banderas]'), 'sin texto de relleno de banderas');
+  assert.ok(!html.includes('58960'), 'sin año incorrecto de fechaAR');
+});
+
+test('buildPosterEmbed: embed corto con título, reset <t:F> (<t:R>), field Tokens, image attachment y footer', () => {
+  const data = loadData();
+  const embed = buildPosterEmbed('weekly-new', new Date(1799047800 * 1000), data);
+  assert.equal(embed.title, '⚔️ Semana nueva');
+  assert.match(embed.description, /Reset semanal: <t:d+:F> (<t:d+:R>)/);
+  assert.equal(embed.image.url, 'attachment://semana.png');
+  assert.equal(embed.footer.text, FOOTER);
+  const field = embed.fields.find((f) => f.name === '🪙 Tokens de suministrador (por semana)');
+  assert.ok(field, 'existe el field de Tokens');
+  assert.ok(field.value.includes('[&BKgDAAA=]'), 'código Ciudadela Negra');
+  assert.ok(field.value.includes('[&BAwEAAA=]'), 'código Arco del León');
+  assert.ok(field.value.includes('Menos rentables'), 'menos rentables');
+  assert.ok(field.value.includes('`[&BKgDAAA=]`'), 'Ciudadela Negra entre backticks');
+  assert.ok(field.value.includes('`[&BAwEAAA=]`'), 'Arco del León entre backticks');
 });

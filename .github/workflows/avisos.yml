@@ -40,35 +40,53 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Generar HTML del póster
-        if: ${{ github.event.inputs.forzar != 'none' }}
-        env:
-          DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
-        run: |
-          node src/cli.js --seco --forza="${{ github.event.inputs.forzar }}"
-
-      - name: Instalar fuentes y convertir a PNG
-        if: ${{ github.event.inputs.forzar != 'none' }}
-        run: |
-          sudo apt-get update -y && sudo apt-get install -y fonts-noto-color-emoji
-          google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,1500 --screenshot=semana.png semana.html
-
-      - name: Publicar aviso o póster
+      # Determinar qué aviso toca (forzar manual o decidePublish con state.json)
+      - name: Toca qué aviso
+        id: toca
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
           if [ "${{ github.event.inputs.forzar }}" != "none" ]; then
-            if [ "${{ github.event.inputs.repetir }}" = "true" ]; then
-              node src/cli.js --forza="${{ github.event.inputs.forzar }}" --repetir
-            else
-              node src/cli.js --forza="${{ github.event.inputs.forzar }}"
-            fi
-          elif [ "${{ github.event.inputs.seco }}" = "true" ]; then
-            node src/cli.js --seco
+            echo "toca=${{ github.event.inputs.forzar }}" >> $GITHUB_OUTPUT
           else
-            node src/cli.js
+            TOCA=$(node src/cli.js --que-toca)
+            echo "toca=$TOCA" >> $GITHUB_OUTPUT
           fi
 
+      # Generar HTML del póster solo si hay algo que tocar
+      - name: Generar HTML del póster
+        if: ${{ steps.toca.outputs.toca != 'none' }}
+        env:
+          DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
+        run: |
+          node src/cli.js --seco --forza="${{ steps.toca.outputs.toca }}"
+
+      # Instalar fuentes y convertir a PNG solo si hay póster que generar
+      - name: Instalar fuentes y convertir a PNG
+        if: ${{ steps.toca.outputs.toca != 'none' }}
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y fonts-noto-color-emoji
+          google-chrome --headless=new --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=8000 --window-size=1200,1500 --screenshot=semana.png "file://$PWD/semana.html"
+
+      # Publicar aviso o póster
+      - name: Publicar aviso o póster
+        env:
+          DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
+        run: |
+          TOCA="${{ steps.toca.outputs.toca }}"
+          if [ "$TOCA" = "none" ]; then
+            echo "Nada para publicar ahora."
+            exit 0
+          fi
+          if [ "${{ github.event.inputs.seco }}" = "true" ]; then
+            node src/cli.js --seco --forza="$TOCA"
+          elif [ "${{ github.event.inputs.repetir }}" = "true" ]; then
+            node src/cli.js --forza="$TOCA" --repetir
+          else
+            node src/cli.js --forza="$TOCA"
+          fi
+
+      # Guardar estado si cambió
       - name: Guardar estado
         run: |
           if git diff --quiet -- state.json; then exit 0; fi
