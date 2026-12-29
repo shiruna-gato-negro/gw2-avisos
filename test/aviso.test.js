@@ -15,6 +15,7 @@ import {
   COLOR_SEMANA_NUEVA,
   decidePublish,
   discordTimestamp,
+  emojiCount,
   flagRow,
   forcedDue,
   FOOTER,
@@ -23,6 +24,7 @@ import {
   markPublished,
   nextScheduleTimes,
   normalizeState,
+  SECTION_EMOJIS,
   validateEmbed,
   validateMessage,
 } from '../src/aviso.js';
@@ -260,11 +262,11 @@ test('la validación acepta el embed y el payload con allowed_mentions vacío', 
 test('la validación rechaza footer incorrecto, emojis no permitidos y pings', () => {
   const embed = buildEmbed('weekly-new', MON, data);
   assert.throws(() => validateEmbed({ ...embed, footer: 'Otro' }), /Footer ArenaNet/);
-  assert.throws(() => validateEmbed({ ...embed, title: '✨ Semana nueva' }), /1 emoji/);
+  assert.throws(() => validateEmbed({ ...embed, title: 'Semana nueva' }), /1 emoji/);
   assert.throws(
     () => validateEmbed({
       ...embed,
-      fields: [{ name: '🔮 ✨ Test', value: 'ok' }, ...embed.fields.slice(1)],
+      fields: [{ name: '🔮 🎉 Test', value: 'ok' }, ...embed.fields.slice(1)],
     }),
     /Emoji no permitido/,
   );
@@ -492,4 +494,55 @@ test('no queda formatUtcLabel ni el typo getUTDay', () => {
   const source = readFileSync(path.join(ROOT, 'src/aviso.js'), 'utf8');
   assert.ok(!source.includes('formatUtcLabel'));
   assert.ok(!source.includes('getUTDay'));
+});
+
+test('SECTION_EMOJIS acepta los emojis de los recordatorios del clan', () => {
+  for (const emoji of ['🌵', '🦗', '✨']) {
+    assert.ok(SECTION_EMOJIS.has(emoji), `Falta el emoji de clan ${emoji}`);
+  }
+});
+
+test('emojiCount cuenta emojis por grafema con Intl.Segmenter', () => {
+  assert.equal(emojiCount('🌵 Choya Piñata · 🦗 Regente Chak · ✨ Tarir (opcional)'), 3);
+  assert.equal(emojiCount('👨‍👩‍👧‍👦'), 1); // una familia es un solo grafema, no siete emojis
+  assert.equal(emojiCount('sin emojis aquí'), 0);
+  assert.equal(emojiCount(''), 0);
+});
+
+test('loadData carga datos/clan.json con los recordatorios del clan', () => {
+  assert.equal(data.clan.actualizado, '2026-12-29');
+  assert.equal(data.clan.zona, 'America/Argentina/Buenos_Aires');
+  assert.deepEqual(data.clan.recordatorios.map((recordatorio) => recordatorio.id), [
+    'misiones-clan',
+    'infusiones',
+    'training-fractales',
+    'run-mvm',
+  ]);
+});
+
+test('horarios del clan en hora AR, verificados para las fechas de referencia', () => {
+  const zona = 'America/Argentina/Buenos_Aires';
+  const casos = [
+    ['misiones-clan', [6], 15, 0, '2027-01-02T18:00:00.000Z'], // sábado 2 de enero de 2027, 15:00 AR
+    ['infusiones', [0, 1, 2, 3, 4, 5, 6], 19, 0, '2026-12-30T22:00:00.000Z'], // diario, 19:00 AR
+    ['training-fractales', [5], 21, 0, '2027-01-02T00:00:00.000Z'], // viernes 1 de enero de 2027, 21:00 AR
+    ['run-mvm', [2, 3, 5, 6, 0], 23, 0, '2027-01-06T02:00:00.000Z'], // martes 5 de enero de 2027, 23:00 AR
+  ];
+  for (const [id, diasEsperados, hora, minuto, utcEsperado] of casos) {
+    const recordatorio = data.clan.recordatorios.find((r) => r.id === id);
+    assert.ok(recordatorio, `Falta el recordatorio ${id}`);
+    assert.deepEqual(recordatorio.dias, diasEsperados);
+    assert.equal(recordatorio.hora, hora);
+    assert.equal(recordatorio.minuto, minuto);
+    const instante = new Date(utcEsperado);
+    const partes = new Intl.DateTimeFormat('es-AR', {
+      timeZone: zona,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(instante);
+    const obtener = (tipo) => partes.find((parte) => parte.type === tipo)?.value;
+    assert.equal(obtener('hour'), String(hora).padStart(2, '0'));
+    assert.equal(obtener('minute'), String(minuto).padStart(2, '0'));
+  }
 });

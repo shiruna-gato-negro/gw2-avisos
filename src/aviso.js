@@ -48,6 +48,9 @@ export const SECTION_EMOJIS = new Set([
   '🛒',
   '⚔️',
   '🎄',
+  '🌵',
+  '🦗',
+  '✨',
 ]);
 
 export const LIMITS = Object.freeze({
@@ -59,7 +62,8 @@ export const LIMITS = Object.freeze({
   fields: 25,
 });
 
-const EMOJI = /\p{Extended_Pictographic}\uFE0F?/gu;
+const EMOJI = /\p{Extended_Pictographic}/u;
+const SEGMENTER = new Intl.Segmenter('es', { granularity: 'grapheme' });
 
 function toDate(value) {
   if (value instanceof Date) return value;
@@ -208,7 +212,9 @@ function footerText(footer) {
 }
 
 function emojisOf(text) {
-  return [...String(text ?? '').matchAll(EMOJI)].map((match) => match[0]);
+  return [...SEGMENTER.segment(String(text ?? ''))]
+    .map((segmento) => segmento.segment)
+    .filter((segmento) => EMOJI.test(segmento));
 }
 
 function formatVendor(vendor) {
@@ -423,6 +429,7 @@ export function loadData(root = path.resolve(path.dirname(fileURLToPath(import.m
     semana: read('semana.json'),
     iconos: read('iconos.json'),
     festivales: read('festivales.json'),
+    clan: read('clan.json'),
   };
 }
 
@@ -499,5 +506,5 @@ export function markPublished(state, due, now = new Date()) {
 }
 
 export function emojiCount(message) {
-  return [...String(message ?? '').matchAll(EMOJI)].length;
+  return emojisOf(String(message ?? '')).length;
 }

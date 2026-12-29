@@ -1,0 +1,39 @@
+{
+  "actualizado": "2026-12-29",
+  "zona": "America/Argentina/Buenos_Aires",
+  "fuente": "Calendario del clan Gato Negro (horarios acordados con el grupo, hora de Argentina)",
+  "recordatorios": [
+    {
+      "id": "misiones-clan",
+      "titulo": "Misiones del Clan",
+      "dias": [6],
+      "hora": 15,
+      "minuto": 0,
+      "texto": "Misiones del Clan: nuevas misiones aleatorias y recompensas para el Clan."
+    },
+    {
+      "id": "infusiones",
+      "titulo": "Infusiones",
+      "dias": [0, 1, 2, 3, 4, 5, 6],
+      "hora": 19,
+      "minuto": 0,
+      "texto": "🌵 Choya Piñata · 🦗 Regente Chak · ✨ Tarir (opcional)"
+    },
+    {
+      "id": "training-fractales",
+      "titulo": "Training de fractales",
+      "dias": [5],
+      "hora": 21,
+      "minuto": 0,
+      "texto": "Training de fractales del clan: niveles y compuesto previo en el canal de voz."
+    },
+    {
+      "id": "run-mvm",
+      "titulo": "Run de MvM",
+      "dias": [2, 3, 5, 6, 0],
+      "hora": 23,
+      "minuto": 0,
+      "texto": "Run de MvM del clan: entrada puntual y compuestos abiertos en el chat del clan."
+    }
+  ]
+}
