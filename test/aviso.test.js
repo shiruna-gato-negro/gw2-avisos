@@ -712,7 +712,7 @@ test('buildPosterEmbed: embed corto con título, reset <t:F> (<t:R>), field Toke
   const data = loadData();
   const embed = buildPosterEmbed('weekly-new', new Date(1799047800 * 1000), data);
   assert.equal(embed.title, '⚔️ Semana nueva');
-  assert.match(embed.description, /Reset semanal: <t:d+:F> (<t:d+:R>)/);
+  assert.match(embed.description, /Reset semanal: <t:\d+:F> \(<t:\d+:R>\)/);
   assert.equal(embed.image.url, 'attachment://semana.png');
   assert.equal(embed.footer.text, FOOTER);
   const field = embed.fields.find((f) => f.name === '🪙 Tokens de suministrador (por semana)');
