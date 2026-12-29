@@ -242,6 +242,9 @@ test('workflow tiene el input forzar con las opciones', () => {
   assert.match(workflow, /weekly-close/);
   assert.match(workflow, /weekly-new/);
   assert.match(workflow, /--forza=/);
+  assert.ok(!workflow.includes('!= "none"'));
+  assert.match(workflow, /= "weekly-close"/);
+  assert.match(workflow, /= "weekly-new"/);
 });
 
 test('no queda formatUtcLabel ni el typo getUTDay', () => {

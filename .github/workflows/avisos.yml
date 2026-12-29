@@ -40,7 +40,7 @@ jobs:
         env:
           DISCORD_WEBHOOK_AVISOS: ${{ secrets.DISCORD_WEBHOOK_AVISOS }}
         run: |
-          if [ "${{ github.event.inputs.forzar }}" != "none" ]; then
+          if [ "${{ github.event.inputs.forzar }}" = "weekly-close" ] || [ "${{ github.event.inputs.forzar }}" = "weekly-new" ]; then
             node src/cli.js --forza="${{ github.event.inputs.forzar }}"
           elif [ "${{ github.event.inputs.seco }}" = "true" ]; then
             node src/cli.js --seco
