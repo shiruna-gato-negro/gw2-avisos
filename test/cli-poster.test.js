@@ -7,7 +7,7 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { armarFormularioPoster } from '../src/cli.js';
+import { armarFormularioPoster, imagenPublicada } from '../src/cli.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const execFileAsync = promisify(execFile);
@@ -23,6 +23,14 @@ test('el póster viaja como archivo PNG con nombre (no como «[object Object]»)
   const payload = JSON.parse(form.get('payload_json'));
   assert.deepEqual(payload.attachments, [{ id: 0, filename: 'semana.png' }]);
   assert.deepEqual(payload.allowed_mentions, { parse: [] });
+});
+
+test('imagen dentro del embed (attachment://): Discord devuelve attachments:[] y cuenta como publicada (v16h)', () => {
+  const real = { id: '1', attachments: [], embeds: [{ image: { url: 'https://cdn.discordapp.com/attachments/1/2/semana.png' } }] };
+  assert.equal(imagenPublicada(real), 'https://cdn.discordapp.com/attachments/1/2/semana.png');
+  assert.equal(imagenPublicada({ attachments: [], embeds: [{ image: { url: 'attachment://semana.png' } }] }), null);
+  assert.equal(imagenPublicada({ attachments: [], embeds: [{}] }), null);
+  assert.equal(imagenPublicada(null), null);
 });
 
 /** Servidor falso de Discord: guarda los pedidos y responde como ?wait=true. */

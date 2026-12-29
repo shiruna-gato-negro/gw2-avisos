@@ -78,6 +78,19 @@ export function armarFormularioPoster(embed, pngBuffer, nombre = 'semana.png') {
   return formData;
 }
 
+/**
+ * URL de la imagen que quedó publicada, o null.
+ * Si el embed usa image: attachment://semana.png, Discord mete el archivo DENTRO
+ * del embed y devuelve attachments: [] (v16h: por eso el run daba rojo aunque el
+ * póster salía). Vale la imagen en el embed o un adjunto suelto.
+ */
+export function imagenPublicada(mensaje) {
+  const enEmbed = mensaje?.embeds?.find((e) => e?.image?.url)?.image?.url;
+  if (enEmbed && !enEmbed.startsWith('attachment://')) return enEmbed;
+  const adjunto = mensaje?.attachments?.[0];
+  return adjunto ? (adjunto.url ?? adjunto.filename) : null;
+}
+
 async function publishPoster(state, due, now, statePath, webhook, pngFile, force, data) {
   if (!force && isPublished(state, due.key)) {
     console.log(`Ya publicado: ${due.id} (${due.key})`);
@@ -99,9 +112,9 @@ async function publishPoster(state, due, now, statePath, webhook, pngFile, force
       throw new Error(`Discord responded ${response.status}${body ? `: ${body.slice(0, 500)}` : ''}`);
     }
     const mensaje = await response.json().catch(() => null);
-    const adjuntos = mensaje?.attachments?.length ?? 0;
-    if (adjuntos !== 1) throw new Error(`Discord publicó el mensaje pero con ${adjuntos} imágenes adjuntas (esperaba 1).`);
-    console.log(`Discord: mensaje ${mensaje.id} con ${mensaje.attachments[0].filename} (${mensaje.attachments[0].size} bytes)`);
+    const imagen = imagenPublicada(mensaje);
+    if (!imagen) throw new Error(`Discord publicó el mensaje pero con 0 imágenes adjuntas (esperaba 1).`);
+    console.log(`Discord: mensaje ${mensaje.id} con imagen ${imagen}`);
   } catch (error) {
     console.error(`No se pudo publicar el póster: ${error.message}`);
     process.exit(1);
