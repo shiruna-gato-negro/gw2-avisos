@@ -61,11 +61,19 @@ function css(ancho, alto) {
   .titulo.medio { font-size: 48px; }
   .titulo.largo { font-size: 40px; }
   .llena { flex: 1; display: flex; flex-direction: column; }
-  .llena > .reparte { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+  .llena > .reparte { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
   body.historia .pila { flex: 1; align-content: space-evenly; }
-  .guia .item .nom { font-size: 28px; }
-  .guia .item .det { font-size: 20px; }
-  .destacada .puntos li { font-size: 23px; padding: 18px 22px; }
+  /* Guía: cada ítem es un bloque que crece hasta 150 px (con 2-3 ítems no queda hueco; con 5 se achican). */
+  .guia > .reparte { gap: 14px; }
+  .guia .item { flex: 1 1 0; max-height: 150px; min-height: 0; border-top: 0; padding: 12px 26px;
+                background: #221F2C; border-left: 6px solid var(--c); border-radius: 14px; }
+  .guia .item .nom { font-size: 32px; }
+  .guia .item .det { font-size: 21px; }
+  .guia .item .val { font-size: 32px; }
+  .destacada.llena h3 { font-size: 64px; }
+  .destacada.llena .baj { font-size: 28px; }
+  .destacada .puntos { gap: 18px; margin-top: 0; }
+  .destacada .puntos li { font-size: 27px; padding: 30px 28px; }
   .fechas { color: var(--dim); font-size: 21px; margin-top: 6px; }
   .shiru { position: absolute; right: 26px; top: 20px; height: 390px; z-index: 1;
            filter: drop-shadow(0 10px 30px rgba(0,0,0,.6)); }
