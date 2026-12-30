@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       seco:
-        description: 'Solo imprimir el mensaje (sin publicar)'
+        description: 'Solo generar el póster (queda en docs/ultimo-poster.png) sin publicar'
         type: boolean
         default: false
       forzar:
@@ -72,12 +72,13 @@ jobs:
           python tools/recortar_figura.py semana.html
 
       # Ubuntu 24.04 bloquea el sandbox de Chrome (AppArmor): sin --no-sandbox no arranca.
+      # 1200x1620 desde v16j (mini-cards «También se renueva»).
       - name: Instalar fuentes y convertir a PNG
         if: ${{ steps.toca.outputs.toca != 'none' }}
         run: |
           sudo apt-get update -y && sudo apt-get install -y fonts-noto-color-emoji fonts-dejavu-core
           google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
-            --force-device-scale-factor=1 --virtual-time-budget=8000 --window-size=1200,1500 \
+            --force-device-scale-factor=1 --virtual-time-budget=8000 --window-size=1200,1620 \
             --screenshot="$PWD/semana.png" "file://$PWD/semana.html"
           test -s semana.png || { echo "::error::Chrome no generó semana.png"; exit 1; }
           ls -la semana.png
