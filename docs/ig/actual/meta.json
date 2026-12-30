@@ -1,23 +1,11 @@
 {
-  "tipo": "historia",
-  "formato": "historia",
-  "clave": "ig-historia:2026-12-30",
+  "tipo": "boveda",
+  "formato": "post",
+  "clave": "ig-boveda:2026-12-30",
   "slides": 1,
   "ancho": 1080,
-  "alto": 1920,
-  "figura": "local/local-espera",
-  "generado": "2026-12-30T15:27:21.976Z",
-  "toca": true,
-  "fractales": {
-    "t4": [
-      "Solid Ocean",
-      "Solitary Throne",
-      "Nightmare"
-    ],
-    "recs": [
-      1,
-      50,
-      70
-    ]
-  }
+  "alto": 1350,
+  "figura": "shiruvana/cuerpo-presenta",
+  "generado": "2026-12-30T15:27:49.332Z",
+  "toca": true
 }
