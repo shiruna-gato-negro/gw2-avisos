@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   parseFractales, slideHistoria, captionHistoria, slidesSemanal, captionSemanal, slideGuia, captionGuia,
   slideClan, captionClan, slideBoveda, captionBoveda, clave, claveSemanal, proximaVez, numeroDeSemana, rotar,
-  ANCHO, ALTO, ALTO_HISTORIA, esc, tamTitulo,
+  ANCHO, ALTO, ALTO_HISTORIA, esc, tamTitulo, puntosDe, decoracion,
 } from '../src/ig.js';
 import { elegirFigura, FIGURAS } from '../src/ig-figuras.js';
 import { generar, lunesDeLaSemana, parseArgs } from '../src/ig-cli.js';
@@ -142,7 +142,7 @@ test('La Bóveda: una función por semana con sus 3 puntos', () => {
   assert.ok(balanceados(html));
   const texto = sinTags(html);
   assert.ok(texto.includes(f.nombre));
-  for (const p of f.puntos) assert.ok(texto.includes(esc(p)), `falta ${p}`);
+  for (const p of puntosDe(f)) assert.ok(texto.includes(esc(p.texto)), `falta ${p.texto}`);
   assert.ok(captionBoveda(SAB, cfg).includes(cfg.boveda.url));
   assert.notEqual(rotar(cfg.boveda.funciones, SAB).nombre, rotar(cfg.boveda.funciones, new Date(SAB.getTime() + 7 * 86_400_000)).nombre);
 });
@@ -267,6 +267,34 @@ test('títulos largos achican la letra (no se meten debajo de la figura); guía 
   assert.ok(guia.includes('class="card guia llena'));
   assert.equal((sinTags(guia).match(/Tokens de suministrador/g) || []).length, 1, 'el título no se repite en la tarjeta');
   assert.ok(slideBoveda(SAB, cfg).includes('destacada llena'));
+});
+
+test('rediseño: La Bóveda con su ícono, la barra de secciones y el sello; fondo con íconos; emojis en guía y clan', () => {
+  const html = slideBoveda(SAB, cfg);
+  const f = rotar(cfg.boveda.funciones, SAB);
+  const sec = cfg.boveda.secciones.find((s) => s.id === f.seccion);
+  assert.ok(sec, `la función ${f.nombre} apunta a una sección que existe`);
+  assert.ok(html.includes(`<span class="halo"><img src="${cfg.boveda.iconos_base}${sec.icono}"`));
+  assert.equal((html.match(/class="nav-i[ "]/g) || []).length, cfg.boveda.secciones.length);
+  assert.equal((html.match(/class="nav-i activa"/g) || []).length, 1);
+  assert.ok(html.includes('¡GRATIS!'));
+  assert.ok((html.match(/class="decor"/g) || []).length >= 7, 'íconos de fondo');
+  for (const fn of cfg.boveda.funciones) {
+    assert.ok(cfg.boveda.secciones.some((s) => s.id === fn.seccion), `${fn.nombre} sin sección`);
+    for (const p of puntosDe(fn)) assert.ok(p.emoji && p.texto, `${fn.nombre}: punto sin emoji o texto`);
+  }
+  assert.ok(captionBoveda(SAB, cfg).includes(puntosDe(f)[0].emoji));
+  // Guía: cada ítem con su insignia.
+  for (const g of cfg.guias) for (const it of g.items) assert.ok(it.emoji, `${g.id}: ${it.nombre} sin emoji`);
+  const guia = slideGuia(MIE, cfg, iconos);
+  assert.equal((guia.match(/class="badge"/g) || []).length, rotar(cfg.guias, MIE).items.length);
+  assert.ok((guia.match(/class="decor"/g) || []).length >= 7);
+  // Clan: insignia por evento.
+  const agenda = slideClan(VIE, cfg, clan, iconos);
+  assert.equal((agenda.match(/class="badge chica"/g) || []).length, clan.recordatorios.length);
+  // Historia: también íconos abajo y arriba (zonas libres de la historia).
+  assert.equal((decoracion(['a'], ALTO_HISTORIA).match(/class="decor"/g) || []).length, 10);
+  assert.equal(decoracion([], ALTO), '');
 });
 
 test('Discord: marca HISTORIA o POST y el texto entra en 2000 caracteres', () => {
