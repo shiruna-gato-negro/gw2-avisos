@@ -30,15 +30,17 @@ on:
           - boveda
         default: historia
       seco:
-        description: 'Solo generar las imágenes (quedan en docs/ig/actual) sin mandarlas'
+        description: 'Solo generar las imágenes (quedan en docs/ig/<tipo>) sin mandarlas'
         type: boolean
         default: true
 
 permissions:
   contents: write
 
+# Un grupo por tipo: se pueden correr los 5 a la vez sin que GitHub cancele ninguno
+# (GitHub deja una sola corrida en espera por grupo y cancela las demás).
 concurrency:
-  group: instagram-gw2
+  group: instagram-gw2-${{ github.event.inputs.tipo || github.event.schedule }}
   cancel-in-progress: false
 
 jobs:
@@ -46,7 +48,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SALIDA: ig-out
-      DESTINO: docs/ig/actual
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,6 +66,10 @@ jobs:
             *) echo "tipo=historia" >> "$GITHUB_OUTPUT" ;;
           esac
           cat "$GITHUB_OUTPUT"
+
+      # Cada tipo guarda en su carpeta (docs/ig/historia, docs/ig/guia, …): no se pisan entre sí.
+      - name: Carpeta de destino
+        run: echo "DESTINO=docs/ig/${{ steps.tipo.outputs.tipo }}" >> "$GITHUB_ENV"
 
       - name: Generar slides y texto
         id: gen
@@ -106,20 +111,26 @@ jobs:
           python tools/a_jpeg.py "$SALIDA"
 
       # Las imágenes quedan en el repo (público): sirven para revisar y como URL pública para Instagram.
-      - name: Guardar imágenes en docs/ig/actual
+      # Push con reintento: si otra corrida empujó antes, se rehace el commit sobre lo último de main
+      # (cada corrida solo toca su carpeta, así que nunca pisa trabajo ajeno).
+      - name: Guardar imágenes en docs/ig/<tipo>
         id: subir
         if: ${{ steps.gen.outputs.toca == 'si' }}
         run: |
-          rm -rf "$DESTINO" && mkdir -p "$DESTINO"
-          cp "$SALIDA"/slide-*.jpg "$SALIDA"/caption.txt "$SALIDA"/meta.json "$DESTINO"/
           git config user.name "Shiruna"
           git config user.email "shiruna@users.noreply.github.com"
-          git add "$DESTINO"
-          if ! git diff --cached --quiet; then
-            git commit -m "[A] instagram: imágenes $(jq -r .clave "$SALIDA/meta.json")"
-            git pull --rebase origin main
-            git push
-          fi
+          mkdir -p /tmp/post && cp "$SALIDA"/slide-*.jpg "$SALIDA"/caption.txt "$SALIDA"/meta.json /tmp/post/
+          for intento in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            rm -rf "$DESTINO" && mkdir -p "$DESTINO" && cp /tmp/post/* "$DESTINO"/
+            git add -A "$DESTINO"
+            git diff --cached --quiet && break
+            git commit --quiet -m "[A] instagram: imágenes $(jq -r .clave "$SALIDA/meta.json")"
+            git push --quiet origin HEAD:main && break
+            echo "Push rechazado (intento $intento): reintento sobre lo último de main"
+            sleep $((intento * 3))
+            [ "$intento" = 5 ] && { echo "::error::No pude subir las imágenes"; exit 1; }
+          done
           echo "url=https://raw.githubusercontent.com/${{ github.repository }}/$(git rev-parse HEAD)/$DESTINO" >> "$GITHUB_OUTPUT"
 
       - name: Entregar (Discord privado + Instagram si está conectado)
@@ -142,12 +153,24 @@ jobs:
 
       - name: Guardar estado
         if: ${{ always() }}
+        # Reintento igual que las imágenes; el estado se fusiona con el de main (no se pisa).
         run: |
           [ -f ig-state.json ] || exit 0
-          git add ig-state.json
-          if git diff --cached --quiet; then exit 0; fi
+          cp ig-state.json /tmp/ig-state-local.json
           git config user.name "Shiruna"
           git config user.email "shiruna@users.noreply.github.com"
-          git commit -m "[A] estado: instagram"
-          git pull --rebase origin main
-          git push
+          for intento in 1 2 3 4 5; do
+            git fetch --quiet origin main && git reset --quiet --hard origin/main
+            if [ -f ig-state.json ]; then
+              jq -s '{version: 1, published: ((.[0].published // {}) + (.[1].published // {}))}' ig-state.json /tmp/ig-state-local.json > /tmp/ig-state.json
+            else
+              cp /tmp/ig-state-local.json /tmp/ig-state.json
+            fi
+            cp /tmp/ig-state.json ig-state.json
+            git add ig-state.json
+            git diff --cached --quiet && exit 0
+            git commit --quiet -m "[A] estado: instagram"
+            git push --quiet origin HEAD:main && exit 0
+            sleep $((intento * 3))
+          done
+          echo "::error::No pude guardar ig-state.json"; exit 1
