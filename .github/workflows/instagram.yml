@@ -1,0 +1,140 @@
+name: Instagram GW2
+
+# Posts para @pablin.schez con el estilo del póster de Discord.
+# - Diario: 00:20 UTC (21:20 🇦🇷), 20 min después del reset diario.
+# - Semanal (carrusel de 4): lunes 07:50 UTC, 20 min después del reset semanal.
+# Entrega: siempre al canal privado de Discord (secreto DISCORD_WEBHOOK_IG) con las
+# imágenes y el texto; y además directo a Instagram cuando existan IG_TOKEN e IG_USER_ID.
+
+on:
+  schedule:
+    - cron: '20 0 * * *'
+    - cron: '50 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      tipo:
+        description: 'Qué post generar'
+        type: choice
+        options:
+          - diario
+          - semanal
+        default: diario
+      seco:
+        description: 'Solo generar las imágenes (quedan en docs/ig/actual) sin mandarlas'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instagram-gw2
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    env:
+      SALIDA: ig-out
+      DESTINO: docs/ig/actual
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Qué post toca
+        id: tipo
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tipo=${{ github.event.inputs.tipo }}" >> "$GITHUB_OUTPUT"
+            echo "extra=--repetir" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "50 7 * * 1" ]; then
+            echo "tipo=semanal" >> "$GITHUB_OUTPUT"
+          else
+            echo "tipo=diario" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+      - name: Generar slides y texto
+        id: gen
+        run: node src/ig-cli.js --tipo="${{ steps.tipo.outputs.tipo }}" --salida="$SALIDA" ${{ steps.tipo.outputs.extra }} >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        if: ${{ steps.gen.outputs.toca == 'si' }}
+        with:
+          python-version: '3.12'
+
+      - name: Pillow
+        if: ${{ steps.gen.outputs.toca == 'si' }}
+        run: python -m pip install --quiet pillow
+
+      # Igual que en el póster: la figura de Shiruvana sin fondo negro (si falla, sale con fondo).
+      - name: Figura sin fondo
+        if: ${{ steps.gen.outputs.toca == 'si' }}
+        continue-on-error: true
+        run: |
+          for f in "$SALIDA"/slide-*.html; do
+            if grep -q 'class="shiru"' "$f"; then python tools/recortar_figura.py "$f"; fi
+          done
+
+      # Ubuntu 24.04 bloquea el sandbox de Chrome (AppArmor): sin --no-sandbox no arranca.
+      - name: Pasar a PNG y JPEG (1080x1350)
+        if: ${{ steps.gen.outputs.toca == 'si' }}
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y fonts-noto-color-emoji fonts-dejavu-core
+          for f in "$SALIDA"/slide-*.html; do
+            png="$PWD/${f%.html}.png"
+            google-chrome --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+              --force-device-scale-factor=1 --virtual-time-budget=8000 --window-size=1080,1350 \
+              --screenshot="$png" "file://$PWD/$f"
+            test -s "$png" || { echo "::error::Chrome no generó $png"; exit 1; }
+          done
+          python tools/a_jpeg.py "$SALIDA"
+
+      # Las imágenes quedan en el repo (público): sirven para revisar y como URL pública para Instagram.
+      - name: Guardar imágenes en docs/ig/actual
+        id: subir
+        if: ${{ steps.gen.outputs.toca == 'si' }}
+        run: |
+          rm -rf "$DESTINO" && mkdir -p "$DESTINO"
+          cp "$SALIDA"/slide-*.jpg "$SALIDA"/caption.txt "$SALIDA"/meta.json "$DESTINO"/
+          git config user.name "Shiruna"
+          git config user.email "shiruna@users.noreply.github.com"
+          git add "$DESTINO"
+          if ! git diff --cached --quiet; then
+            git commit -m "[A] instagram: imágenes $(jq -r .clave "$SALIDA/meta.json")"
+            git pull --rebase origin main
+            git push
+          fi
+          echo "url=https://raw.githubusercontent.com/${{ github.repository }}/$(git rev-parse HEAD)/$DESTINO" >> "$GITHUB_OUTPUT"
+
+      - name: Entregar (Discord privado + Instagram si está conectado)
+        if: ${{ steps.gen.outputs.toca == 'si' && !(github.event_name == 'workflow_dispatch' && github.event.inputs.seco == 'true') }}
+        env:
+          DISCORD_WEBHOOK_IG: ${{ secrets.DISCORD_WEBHOOK_IG }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_API_HOST: ${{ vars.IG_API_HOST }}
+          IG_URL_BASE: ${{ steps.subir.outputs.url }}
+        run: node src/ig-publicar.js --salida="$SALIDA"
+
+      - name: Subir slides como artefacto
+        if: ${{ always() && steps.gen.outputs.toca == 'si' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: instagram
+          path: ig-out/
+          if-no-files-found: warn
+
+      - name: Guardar estado
+        if: ${{ always() }}
+        run: |
+          [ -f ig-state.json ] || exit 0
+          git add ig-state.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "Shiruna"
+          git config user.email "shiruna@users.noreply.github.com"
+          git commit -m "[A] estado: instagram"
+          git pull --rebase origin main
+          git push
