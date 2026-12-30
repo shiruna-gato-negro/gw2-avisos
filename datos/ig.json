@@ -1,0 +1,24 @@
+{
+  "actualizado": "2026-12-30",
+  "nota": "Configuración de los posts de Instagram (@pablin.schez). Editar acá textos, metas y hashtags; el código no tiene textos fijos de contenido.",
+  "cuenta": "@pablin.schez",
+  "boveda": {
+    "nombre": "La Bóveda",
+    "url": "pablosnchz.github.io/gw2-wallet-ligero",
+    "bajada": "Tu cuenta de GW2 en un vistazo: billetera, materiales y progreso.",
+    "llamado": "Link en la bio"
+  },
+  "diario": {
+    "wizards_vault": "3 objetivos diarios nuevos + cofre de recompensa. Sumá Aclamación Astral.",
+    "metas": [
+      { "nombre": "Convergences", "detalle": "Outer Nayos y Mount Balrior" },
+      { "nombre": "Dragonstorm", "detalle": "Meta de Janthir Wilds" },
+      { "nombre": "Metas de Cantha", "detalle": "Jade Treasure Recovery" }
+    ],
+    "infusion": {
+      "titulo": "Metas de raid de infusión",
+      "texto": "No te olvides de hacerlas: son las que dan las infusiones."
+    }
+  },
+  "hashtags": ["#GuildWars2", "#GW2", "#GW2Español", "#GuildWars2Español", "#MMORPG", "#GatoNegro"]
+}
