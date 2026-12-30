@@ -4,10 +4,10 @@
  *   node src/ig-publicar.js [--salida=ig-out]
  *
  * 1) Siempre: lo manda al canal privado de Discord (secreto DISCORD_WEBHOOK_IG) con las
- *    imágenes y el texto listo para copiar. Así Pablo lo publica o programa desde la app
- *    aunque Meta no esté conectado (camino C).
+ *    imágenes y el texto listo para copiar, marcado como HISTORIA o POST. Así Pablo lo
+ *    publica desde la app aunque Meta no esté conectado (camino semiautomático).
  * 2) Si existen IG_TOKEN e IG_USER_ID: además lo publica solo en Instagram por la API
- *    (imagen suelta o carrusel). Las imágenes tienen que estar en una URL pública:
+ *    (historia, imagen suelta o carrusel). Las imágenes tienen que estar en una URL pública:
  *    IG_URL_BASE (el workflow usa raw.githubusercontent.com con el SHA del commit).
  *    IG_API_HOST: graph.facebook.com (login con Facebook, por defecto) o graph.instagram.com.
  *
@@ -21,14 +21,26 @@ import { leerEstado } from './ig-cli.js';
 
 const MAX_DISCORD = 2000;
 
+const TITULOS = {
+  historia: '📱 **HISTORIA** de Instagram lista',
+  semanal: '🖼️ **POST** · carrusel semanal listo',
+  guia: '🖼️ **POST** · guía de la semana lista',
+  clan: '🖼️ **POST** · agenda del clan lista',
+  boveda: '🖼️ **POST** · La Bóveda lista',
+};
+
 export function archivosDelPost(salida, meta) {
   return Array.from({ length: meta.slides }, (_, i) => path.join(salida, `slide-${i + 1}.jpg`));
 }
 
 /** Mensaje para Discord: encabezado + caption en bloque de código (para copiar). */
 export function textoDiscord(meta, caption) {
-  const titulo = meta.tipo === 'diario' ? 'Post diario de Instagram listo' : 'Carrusel semanal de Instagram listo';
-  const cabeza = `📲 **${titulo}** · \`${meta.clave}\`\nDescargá las imágenes en orden y pegá este texto:\n`;
+  const historia = meta.formato === 'historia' || meta.tipo === 'historia' || meta.tipo === 'diario';
+  const titulo = TITULOS[meta.tipo] ?? (historia ? TITULOS.historia : '🖼️ **POST** de Instagram listo');
+  const como = historia
+    ? 'Subila como historia (Instagram no deja texto en historias; acá van los stickers sugeridos):'
+    : (meta.slides > 1 ? 'Descargá las imágenes en orden y pegá este texto:' : 'Descargá la imagen y pegá este texto:');
+  const cabeza = `${titulo} · \`${meta.clave}\`\n${como}\n`;
   const lugar = MAX_DISCORD - cabeza.length - 8;
   const cuerpo = caption.length > lugar ? `${caption.slice(0, lugar - 1)}…` : caption;
   return `${cabeza}\`\`\`\n${cuerpo}\n\`\`\``;
@@ -83,9 +95,12 @@ export function clienteInstagram({ token, userId, host = 'graph.facebook.com', v
     throw new Error(`Instagram: el contenedor ${id} no terminó de procesarse`);
   }
   return {
-    async publicar(urls, caption) {
+    async publicar(urls, caption, { historia = false } = {}) {
       let creacion;
-      if (urls.length === 1) {
+      if (historia) {
+        // Las historias no llevan caption por la API.
+        ({ id: creacion } = await llamar('POST', `${userId}/media`, { image_url: urls[0], media_type: 'STORIES' }));
+      } else if (urls.length === 1) {
         ({ id: creacion } = await llamar('POST', `${userId}/media`, { image_url: urls[0], caption }));
       } else {
         const hijos = [];
@@ -120,7 +135,7 @@ export async function publicar({ salida = 'ig-out', env = process.env, fetcher =
 
   if (env.DISCORD_WEBHOOK_IG) {
     resultado.discord = await enviarDiscord(env.DISCORD_WEBHOOK_IG, meta, caption, imagenes, fetcher);
-    console.log(`Discord: post ${meta.clave} enviado (mensaje ${resultado.discord})`);
+    console.log(`Discord: ${meta.formato ?? 'post'} ${meta.clave} enviado (mensaje ${resultado.discord})`);
   }
 
   // El estado se marca apenas hay una entrega: un fallo de Instagram no repite el envío a Discord.
@@ -139,7 +154,7 @@ export async function publicar({ salida = 'ig-out', env = process.env, fetcher =
     const ig = clienteInstagram({
       token: env.IG_TOKEN, userId: env.IG_USER_ID, host: env.IG_API_HOST || undefined, version: env.IG_API_VERSION || undefined, fetcher, pausa,
     });
-    resultado.instagram = await ig.publicar(urls, caption);
+    resultado.instagram = await ig.publicar(urls, caption, { historia: meta.formato === 'historia' });
     console.log(`Instagram: publicado ${meta.clave} (media ${resultado.instagram})`);
     marcar();
   } else {
