@@ -57,7 +57,15 @@ function css(ancho, alto) {
   .head { display: flex; gap: 20px; align-items: center; position: relative; z-index: 2; }
   .gato { width: 92px; height: 92px; flex: none; }
   .marca { color: var(--amb); font-weight: 700; font-size: 21px; letter-spacing: .5px; }
-  .titulo { font-size: 56px; font-weight: 700; line-height: 1.05; }
+  .titulo { font-size: 56px; font-weight: 700; line-height: 1.05; max-width: 620px; }
+  .titulo.medio { font-size: 48px; }
+  .titulo.largo { font-size: 40px; }
+  .llena { flex: 1; display: flex; flex-direction: column; }
+  .llena > .reparte { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+  body.historia .pila { flex: 1; align-content: space-evenly; }
+  .guia .item .nom { font-size: 28px; }
+  .guia .item .det { font-size: 20px; }
+  .destacada .puntos li { font-size: 23px; padding: 18px 22px; }
   .fechas { color: var(--dim); font-size: 21px; margin-top: 6px; }
   .shiru { position: absolute; right: 26px; top: 20px; height: 390px; z-index: 1;
            filter: drop-shadow(0 10px 30px rgba(0,0,0,.6)); }
@@ -161,12 +169,20 @@ ${figura ? `  <img class="shiru" src="${esc(figura)}" alt="">\n` : ''}${cuerpo}
 `;
 }
 
+/** Los títulos largos achican la letra para no meterse debajo de la figura. */
+export function tamTitulo(titulo) {
+  const n = [...String(titulo)].length;
+  if (n > 19) return ' largo';
+  if (n > 15) return ' medio';
+  return '';
+}
+
 function cabecera(titulo, fechas) {
   return `  <header class="head">
     ${GATO}
     <div>
       <div class="marca">GATO NEGRO · GW2</div>
-      <div class="titulo serif">${esc(titulo)}</div>
+      <div class="titulo serif${tamTitulo(titulo)}">${esc(titulo)}</div>
       <div class="fechas">${esc(fechas)}</div>
     </div>
   </header>`;
@@ -385,11 +401,10 @@ export function slideGuia(fecha, cfg, iconos) {
 ${globo('Guía de la semana', 'Guardala para tenerla a mano.')}
 
   <section class="card ${esc(g.color)}" style="margin-top:150px; width:640px">
-    <div class="top">${iconos[g.icono]?.url ? `<img class="icono" src="${esc(iconos[g.icono].url)}" alt="">` : ''}<div><div class="tag">${esc(g.tag)}</div><h3>${esc(g.titulo)}</h3></div></div>
+    <div class="top">${iconos[g.icono]?.url ? `<img class="icono" src="${esc(iconos[g.icono].url)}" alt="">` : ''}<div><div class="tag">${esc(g.tag)}</div><p class="intro" style="margin:4px 0 0">${esc(g.intro)}</p></div></div>
   </section>
-  <section class="card ${esc(g.color)}" style="margin-top:18px">
-    <p class="intro">${esc(g.intro)}</p>
-    <div>
+  <section class="card guia llena ${esc(g.color)}" style="margin-top:18px">
+    <div class="reparte">
       ${items}
     </div>
   </section>
@@ -468,13 +483,17 @@ export function slideBoveda(fecha, cfg) {
   const cuerpo = `${cabecera(b.nombre, 'Tu cuenta de GW2 en un vistazo')}
 ${globo('¿Ya la probaste?', 'Esta semana te muestro…')}
 
-  <section class="panel destacada" style="margin-top:270px">
-    <div class="etq">FUNCIÓN DE LA SEMANA</div>
-    <h3 class="serif">${esc(f.nombre)}</h3>
-    <p class="baj">${esc(f.bajada)}</p>
-    <ul class="puntos">
-      ${f.puntos.map((p) => `<li>${esc(p)}</li>`).join('\n      ')}
-    </ul>
+  <section class="panel destacada llena" style="margin-top:270px">
+    <div class="reparte">
+      <div>
+        <div class="etq">FUNCIÓN DE LA SEMANA</div>
+        <h3 class="serif">${esc(f.nombre)}</h3>
+        <p class="baj">${esc(f.bajada)}</p>
+      </div>
+      <ul class="puntos">
+        ${f.puntos.map((p) => `<li>${esc(p)}</li>`).join('\n        ')}
+      </ul>
+    </div>
   </section>
 
   <div style="height:18px"></div>
