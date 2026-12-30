@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   parseFractales, slideHistoria, captionHistoria, slidesSemanal, captionSemanal, slideGuia, captionGuia,
   slideClan, captionClan, slideBoveda, captionBoveda, clave, claveSemanal, proximaVez, numeroDeSemana, rotar,
-  ANCHO, ALTO, ALTO_HISTORIA, esc,
+  ANCHO, ALTO, ALTO_HISTORIA, esc, tamTitulo,
 } from '../src/ig.js';
 import { elegirFigura, FIGURAS } from '../src/ig-figuras.js';
 import { generar, lunesDeLaSemana, parseArgs } from '../src/ig-cli.js';
@@ -254,6 +254,19 @@ test('publicar: sin la imagen renderizada no manda nada', async () => {
     /Falta .*slide-1\.jpg/,
   );
   assert.equal(llamadas, 0);
+});
+
+test('títulos largos achican la letra (no se meten debajo de la figura); guía y Bóveda llenan el alto', () => {
+  assert.equal(tamTitulo('Agenda del clan'), '');
+  assert.equal(tamTitulo('Raid de Infusiones'), ' medio');
+  assert.equal(tamTitulo('Tokens de suministrador'), ' largo');
+  const tokens = cfg.guias.findIndex((g) => g.id === 'tokens');
+  const fecha = cfg.guias.map((_, i) => new Date(MIE.getTime() + i * 7 * 86_400_000)).find((f) => rotar(cfg.guias, f).id === cfg.guias[tokens].id);
+  const guia = slideGuia(fecha, cfg, iconos);
+  assert.ok(guia.includes('titulo serif largo'));
+  assert.ok(guia.includes('class="card guia llena'));
+  assert.equal((sinTags(guia).match(/Tokens de suministrador/g) || []).length, 1, 'el título no se repite en la tarjeta');
+  assert.ok(slideBoveda(SAB, cfg).includes('destacada llena'));
 });
 
 test('Discord: marca HISTORIA o POST y el texto entra en 2000 caracteres', () => {
