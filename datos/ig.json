@@ -11,36 +11,168 @@
       {
         "nombre": "Raids y Strikes",
         "bajada": "Tu semana de jefes, marcada sola.",
-        "puntos": ["Lo que ya hiciste se marca solo con tu API key", "15 strikes ordenadas por expansión", "Modos normal, desafío y legendario"]
+        "puntos": [
+          {
+            "emoji": "✅",
+            "texto": "Lo que ya hiciste se marca solo con tu API key"
+          },
+          {
+            "emoji": "🗺️",
+            "texto": "15 strikes ordenadas por expansión"
+          },
+          {
+            "emoji": "🔥",
+            "texto": "Modos normal, desafío y legendario"
+          }
+        ],
+        "seccion": "raids"
       },
       {
         "nombre": "Inventario multicuenta",
         "bajada": "Todas tus cuentas en una sola tabla.",
-        "puntos": ["Sets listos: Alto valor y Materiales de artesanía", "Materiales por tier: T6, T5, T4 y T3", "Valor total en oro con precios del Trading Post"]
+        "puntos": [
+          {
+            "emoji": "💎",
+            "texto": "Sets listos: Alto valor y Materiales de artesanía"
+          },
+          {
+            "emoji": "📦",
+            "texto": "Materiales por tier: T6, T5, T4 y T3"
+          },
+          {
+            "emoji": "💰",
+            "texto": "Valor total en oro con precios del Trading Post"
+          }
+        ],
+        "seccion": "cuentas"
       },
       {
         "nombre": "Metas y eventos",
         "bajada": "Cada meta con su horario, en tu hora.",
-        "puntos": ["Horarios en tu hora local", "Completado o pendiente de un vistazo", "Waypoint, mapa y wiki en español a un toque"]
+        "puntos": [
+          {
+            "emoji": "🕒",
+            "texto": "Horarios en tu hora local"
+          },
+          {
+            "emoji": "✔️",
+            "texto": "Completado o pendiente de un vistazo"
+          },
+          {
+            "emoji": "📍",
+            "texto": "Waypoint, mapa y wiki en español a un toque"
+          }
+        ],
+        "seccion": "metas"
       },
       {
         "nombre": "Legendarias en Logros",
         "bajada": "Seguí los componentes de tus legendarias.",
-        "puntos": ["Filtro «⚠ Legendarias» en Logros", "Íconos, nombres y cantidades de cada componente", "Barra de progreso por legendaria"]
+        "puntos": [
+          {
+            "emoji": "⚠️",
+            "texto": "Filtro «⚠ Legendarias» en Logros"
+          },
+          {
+            "emoji": "🧩",
+            "texto": "Íconos, nombres y cantidades de cada componente"
+          },
+          {
+            "emoji": "📊",
+            "texto": "Barra de progreso por legendaria"
+          }
+        ],
+        "seccion": "logros"
       },
       {
         "nombre": "Cartera",
         "bajada": "Tus monedas del juego, ordenadas.",
-        "puntos": ["Oro, karma y monedas de cada modo", "Indicadores por color para leerlo rápido", "Se actualiza con tu API key"]
+        "puntos": [
+          {
+            "emoji": "🪙",
+            "texto": "Oro, karma y monedas de cada modo"
+          },
+          {
+            "emoji": "🎨",
+            "texto": "Indicadores por color para leerlo rápido"
+          },
+          {
+            "emoji": "🔄",
+            "texto": "Se actualiza con tu API key"
+          }
+        ],
+        "seccion": "cartera"
+      }
+    ],
+    "iconos_base": "https://pablosnchz.github.io/gw2-wallet-ligero/assets/icons/",
+    "secciones": [
+      {
+        "id": "cartera",
+        "nombre": "Cartera",
+        "icono": "733322.png"
+      },
+      {
+        "id": "metas",
+        "nombre": "Metas",
+        "icono": "102420.png"
+      },
+      {
+        "id": "logros",
+        "nombre": "Logros",
+        "icono": "155059.png"
+      },
+      {
+        "id": "camara",
+        "nombre": "Cámara",
+        "icono": "3172791.png"
+      },
+      {
+        "id": "actividades",
+        "nombre": "Actividades",
+        "icono": "1302773.png"
+      },
+      {
+        "id": "heredad",
+        "nombre": "Heredad",
+        "icono": "Welcome/3380755.png"
+      },
+      {
+        "id": "raids",
+        "nombre": "Raids",
+        "icono": "raids/raid-icon.png"
+      },
+      {
+        "id": "personajes",
+        "nombre": "Personajes",
+        "icono": "Welcome/358409.png"
+      },
+      {
+        "id": "armeria",
+        "nombre": "Armería",
+        "icono": "Cuentas/157085.png"
+      },
+      {
+        "id": "cuentas",
+        "nombre": "Cuentas",
+        "icono": "3601748.png"
       }
     ]
   },
   "diario": {
     "wizards_vault": "3 objetivos diarios nuevos + cofre de recompensa. Sumá Aclamación Astral.",
     "metas": [
-      { "nombre": "Convergences", "detalle": "Outer Nayos y Mount Balrior" },
-      { "nombre": "Dragonstorm", "detalle": "Meta de Janthir Wilds" },
-      { "nombre": "Metas de Cantha", "detalle": "Jade Treasure Recovery" }
+      {
+        "nombre": "Convergences",
+        "detalle": "Outer Nayos y Mount Balrior"
+      },
+      {
+        "nombre": "Dragonstorm",
+        "detalle": "Meta de Janthir Wilds"
+      },
+      {
+        "nombre": "Metas de Cantha",
+        "detalle": "Jade Treasure Recovery"
+      }
     ],
     "infusion": {
       "titulo": "Raid de Infusiones",
@@ -57,8 +189,20 @@
       "icono": "moneda-mistica",
       "intro": "Cada semana podés comprar 7 de cada uno. Estos dos son los más rentables:",
       "items": [
-        { "nombre": "Ciudadela Negra", "detalle": "por Esquirla de Obsidiana", "valor": "7/sem", "codigo": "[&BKgDAAA=]" },
-        { "nombre": "Arco del León", "detalle": "por Piedra de la Forja Mística", "valor": "7/sem", "codigo": "[&BAwEAAA=]" }
+        {
+          "nombre": "Ciudadela Negra",
+          "detalle": "por Esquirla de Obsidiana",
+          "valor": "7/sem",
+          "codigo": "[&BKgDAAA=]",
+          "emoji": "🏰"
+        },
+        {
+          "nombre": "Arco del León",
+          "detalle": "por Piedra de la Forja Mística",
+          "valor": "7/sem",
+          "codigo": "[&BAwEAAA=]",
+          "emoji": "🦁"
+        }
       ],
       "consejo": "Pegá el código en el chat del juego para ver el punto en el mapa."
     },
@@ -71,11 +215,36 @@
       "icono": "trefebol-mistico",
       "intro": "Estos vendedores tienen un tope semanal de tréboles místicos:",
       "items": [
-        { "nombre": "BUY-4373", "detalle": "fractales", "valor": "10" },
-        { "nombre": "Manfred Njallson", "detalle": "raids", "valor": "15" },
-        { "nombre": "Vendedor de liga", "detalle": "PvP", "valor": "5" },
-        { "nombre": "Dugan", "detalle": "MvM", "valor": "5" },
-        { "nombre": "Miyani y asistentes", "detalle": "Forja Mística", "valor": "10" }
+        {
+          "nombre": "BUY-4373",
+          "detalle": "fractales",
+          "valor": "10",
+          "emoji": "🌀"
+        },
+        {
+          "nombre": "Manfred Njallson",
+          "detalle": "raids",
+          "valor": "15",
+          "emoji": "🐉"
+        },
+        {
+          "nombre": "Vendedor de liga",
+          "detalle": "PvP",
+          "valor": "5",
+          "emoji": "⚔️"
+        },
+        {
+          "nombre": "Dugan",
+          "detalle": "MvM",
+          "valor": "5",
+          "emoji": "🏯"
+        },
+        {
+          "nombre": "Miyani y asistentes",
+          "detalle": "Forja Mística",
+          "valor": "10",
+          "emoji": "🔥"
+        }
       ],
       "consejo": "El tope se renueva con el reset semanal: lunes 04:30 🇦🇷🇨🇱."
     },
@@ -88,9 +257,24 @@
       "icono": "raids",
       "intro": "Nos juntamos 2 h antes del reset diario, a las 19:00 🇦🇷🇨🇱. La ronda:",
       "items": [
-        { "nombre": "🌵 Choya Piñata", "detalle": "", "valor": "" },
-        { "nombre": "🦗 Regente Chak", "detalle": "", "valor": "" },
-        { "nombre": "✨ Tarir", "detalle": "opcional", "valor": "" }
+        {
+          "nombre": "Choya Piñata",
+          "detalle": "",
+          "valor": "",
+          "emoji": "🌵"
+        },
+        {
+          "nombre": "Regente Chak",
+          "detalle": "",
+          "valor": "",
+          "emoji": "🦗"
+        },
+        {
+          "nombre": "Tarir",
+          "detalle": "opcional",
+          "valor": "",
+          "emoji": "✨"
+        }
       ],
       "consejo": "Son las metas que dan las infusiones. Coordinamos en el Discord de Gato Negro."
     },
@@ -103,12 +287,40 @@
       "icono": "wizards-vault",
       "intro": "Objetivos que dan Aclamación Astral para canjear en su tienda:",
       "items": [
-        { "nombre": "Diarios", "detalle": "3 objetivos + cofre de recompensa", "valor": "" },
-        { "nombre": "Semanales", "detalle": "objetivos y recompensas nuevos cada lunes", "valor": "" },
-        { "nombre": "Tienda", "detalle": "canjeá la Aclamación Astral antes de que termine la temporada", "valor": "" }
+        {
+          "nombre": "Diarios",
+          "detalle": "3 objetivos + cofre de recompensa",
+          "valor": "",
+          "emoji": "📅"
+        },
+        {
+          "nombre": "Semanales",
+          "detalle": "objetivos y recompensas nuevos cada lunes",
+          "valor": "",
+          "emoji": "🗓️"
+        },
+        {
+          "nombre": "Tienda",
+          "detalle": "canjeá la Aclamación Astral antes de que termine la temporada",
+          "valor": "",
+          "emoji": "🛒"
+        }
       ],
       "consejo": "Hacé los diarios aunque juegues poco: suman Aclamación Astral todos los días."
     }
   ],
-  "hashtags": ["#GuildWars2", "#GW2", "#GW2Español", "#GuildWars2Español", "#MMORPG", "#GatoNegro"]
+  "hashtags": [
+    "#GuildWars2",
+    "#GW2",
+    "#GW2Español",
+    "#GuildWars2Español",
+    "#MMORPG",
+    "#GatoNegro"
+  ],
+  "clan_emojis": {
+    "misiones-clan": "🛡️",
+    "infusiones": "💎",
+    "training-fractales": "🌀",
+    "run-mvm": "⚔️"
+  }
 }

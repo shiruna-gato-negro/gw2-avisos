@@ -48,9 +48,11 @@ function css(ancho, alto) {
       radial-gradient(460px 320px at 60px 30px, rgba(120, 88, 24, .45), transparent 70%),
       var(--bg);
     padding: 48px 56px 40px;
-    position: relative;
+    position: relative; isolation: isolate;
     display: flex; flex-direction: column;
   }
+  /* Íconos del juego esparcidos de fondo: le sacan lo vacío a la imagen (detrás de todo). */
+  .decor { position: absolute; z-index: -1; opacity: .11; filter: saturate(.9) blur(.4px); pointer-events: none; }
   body.historia { padding: 190px 56px 230px; }
   body.historia .shiru { top: 150px; height: 430px; }
   .serif { font-family: "DejaVu Serif", "Noto Serif", serif; }
@@ -62,10 +64,39 @@ function css(ancho, alto) {
   .titulo.largo { font-size: 40px; }
   .llena { flex: 1; display: flex; flex-direction: column; }
   .llena > .reparte { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+  .destacada.llena > .reparte { justify-content: space-evenly; gap: 24px; }
+  /* Insignia redonda con emoji: le da cara a cada ítem. */
+  .badge { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+           font-size: 32px; line-height: 1; border: 2px solid var(--c, var(--amb));
+           background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c, var(--amb)) 40%, #2A2536), #1B1824 75%);
+           box-shadow: 0 0 18px color-mix(in srgb, var(--c, var(--amb)) 30%, transparent); }
+  .badge.chica { width: 52px; height: 52px; font-size: 26px; }
+  .item .txt { flex: 1; min-width: 0; }
+  .ev { display: flex; gap: 16px; align-items: center; }
+  /* La Bóveda: función de la semana con el ícono real de la app y la barra de secciones. */
+  .feat { padding: 22px 24px; background: linear-gradient(135deg, #2A2112, #1A1610 70%); border: 2px solid var(--amb); }
+  .feat-top { display: flex; gap: 22px; align-items: center; }
+  .halo { flex: none; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center;
+          background: radial-gradient(circle, rgba(232,179,75,.40), rgba(232,179,75,.06) 70%); border: 2px solid var(--amb);
+          box-shadow: 0 0 30px rgba(232,179,75,.35); }
+  .halo img { width: 64px; height: 64px; }
+  .feat h3 { color: var(--amb); font-size: 46px; line-height: 1.05; margin-top: 4px; }
+  .feat .baj { color: var(--sub); font-size: 21px; margin-top: 6px; }
+  .sello { position: absolute; right: -16px; top: -18px; transform: rotate(8deg); background: var(--tur); color: #06221F;
+           font-weight: 800; font-size: 19px; letter-spacing: .5px; padding: 9px 16px; border-radius: 12px;
+           box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+  .destacada .puntos li { display: flex; align-items: center; gap: 18px; }
+  .nav-iconos { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 14px; }
+  .nav-i { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 2px 10px;
+           border-radius: 12px; border: 1px solid transparent; font-size: 13px; color: var(--dim); }
+  .nav-i img { width: 40px; height: 40px; opacity: .8; }
+  .nav-i.activa { background: rgba(232,179,75,.16); border-color: var(--amb); color: var(--amb); font-weight: 700;
+                  box-shadow: 0 0 22px rgba(232,179,75,.25); }
+  .nav-i.activa img { opacity: 1; width: 48px; height: 48px; }
   body.historia .pila { flex: 1; align-content: space-evenly; }
   /* Guía: cada ítem es un bloque que crece hasta 150 px (con 2-3 ítems no queda hueco; con 5 se achican). */
   .guia > .reparte { gap: 14px; }
-  .guia .item { flex: 1 1 0; max-height: 150px; min-height: 0; border-top: 0; padding: 12px 26px;
+  .guia .item { flex: 1 1 0; max-height: 150px; min-height: 0; border-top: 0; padding: 12px 22px; gap: 20px;
                 background: #221F2C; border-left: 6px solid var(--c); border-radius: 14px; }
   .guia .item .nom { font-size: 32px; }
   .guia .item .det { font-size: 21px; }
@@ -73,7 +104,7 @@ function css(ancho, alto) {
   .destacada.llena h3 { font-size: 64px; }
   .destacada.llena .baj { font-size: 28px; }
   .destacada .puntos { gap: 18px; margin-top: 0; }
-  .destacada .puntos li { font-size: 27px; padding: 30px 28px; }
+  .destacada .puntos li { font-size: 26px; padding: 18px 24px; }
   .fechas { color: var(--dim); font-size: 21px; margin-top: 6px; }
   .shiru { position: absolute; right: 26px; top: 20px; height: 390px; z-index: 1;
            filter: drop-shadow(0 10px 30px rgba(0,0,0,.6)); }
@@ -91,7 +122,7 @@ function css(ancho, alto) {
   .chip .p { font-size: 21px; }
   .chip .h { font-size: 20px; font-weight: 700; }
   .chip.base { background: var(--amb); color: #1A1408; }
-  .card { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  .card { position: relative; background: linear-gradient(180deg, #1E1B28, #17151E); border: 1px solid var(--line); border-radius: 16px;
           padding: 24px 22px 20px; overflow: hidden; }
   .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--c); }
   .card .top { display: flex; gap: 14px; align-items: center; }
@@ -162,8 +193,29 @@ const GATO = `<svg class="gato" viewBox="0 0 32 32" role="img" aria-label="Gato 
 
 const LEGAL = '© ArenaNet LLC. All rights reserved. NCSOFT, ArenaNet, Guild Wars, Guild Wars 2, GW2 and all associated logos, designs, and composite marks are trademarks or registered trademarks of NCSOFT Corporation. Contenido de fans, no oficial.';
 
-/** Página completa. `figura`: URL de la figura (o null para no ponerla). */
-function pagina(cuerpo, { figura = null, alto = ALTO, clase = '' } = {}) {
+/** Posiciones fijas (x, y, tamaño, giro) de los íconos de fondo; se escalan al alto de la imagen. */
+const DECOR = [
+  [-34, 430, 190, -12], [892, 470, 160, 10], [24, 900, 150, 8], [905, 960, 180, -9],
+  [470, 1185, 120, 14], [300, 660, 110, -6], [700, 760, 130, 12],
+];
+const DECOR_HISTORIA = [[60, 30, 130, -10], [860, 1720, 150, 9], [400, 1770, 110, -14]];
+
+export function decoracion(urls, alto = ALTO) {
+  const lista = (urls ?? []).filter(Boolean);
+  if (!lista.length) return '';
+  const k = alto / ALTO;
+  const pos = DECOR.map(([x, y, t, g]) => [x, Math.round(y * k), t, g]).concat(alto > ALTO ? DECOR_HISTORIA : []);
+  return pos.map(([x, y, t, g], i) => `  <img class="decor" src="${esc(lista[i % lista.length])}" alt="" style="left:${x}px; top:${y}px; width:${t}px; height:${t}px; transform:rotate(${g}deg)">`).join('\n') + '\n';
+}
+
+/** Íconos del juego para el fondo (de datos/iconos.json). */
+function iconosFondo(iconos) {
+  return ['wizards-vault', 'fractales', 'raids', 'mvm', 'convergences', 'moneda-mistica', 'trefebol-mistico']
+    .map((k) => iconos?.[k]?.url).filter(Boolean);
+}
+
+/** Página completa. `figura`: URL de la figura (o null). `decor`: íconos de fondo. */
+function pagina(cuerpo, { figura = null, alto = ALTO, clase = '', decor = [] } = {}) {
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -171,7 +223,7 @@ function pagina(cuerpo, { figura = null, alto = ALTO, clase = '' } = {}) {
 <style>${css(ANCHO, alto)}</style>
 </head>
 <body${clase ? ` class="${clase}"` : ''}>
-${figura ? `  <img class="shiru" src="${esc(figura)}" alt="">\n` : ''}${cuerpo}
+${decoracion(decor, alto)}${figura ? `  <img class="shiru" src="${esc(figura)}" alt="">\n` : ''}${cuerpo}
 </body>
 </html>
 `;
@@ -288,7 +340,7 @@ ${globo('¡Nuevo día en Tyria!', 'Esto es lo que se renovó.', 300)}
   <div style="height:22px"></div>
 ${bandaBoveda(cfg)}
 ${pie(cfg, 1, 1)}`;
-  return pagina(cuerpo, { figura: elegirFigura(fecha, 'historia').url, alto: ALTO_HISTORIA, clase: 'historia' });
+  return pagina(cuerpo, { figura: elegirFigura(fecha, 'historia').url, alto: ALTO_HISTORIA, clase: 'historia', decor: iconosFondo(iconos) });
 }
 
 /** Texto sugerido para la historia (Instagram no permite caption en historias). */
@@ -337,7 +389,7 @@ ${globo('¡Arrancó la semana!', 'Deslizá y mirá todo lo que se renovó.')}
   <p class="desliza" style="margin-top:22px">Deslizá → actividades, economía y MvM</p>
 
 ${bandaBoveda(cfg)}
-${pie(cfg, 1, total)}`, { figura: elegirFigura(scheduled, 'semanal').url });
+${pie(cfg, 1, total)}`, { figura: elegirFigura(scheduled, 'semanal').url, decor: iconosFondo(ic) });
 
   const actividades = pagina(`${cabecera('Se renovó', 'Actividades semanales · PvE y cuenta')}
   <section class="grid2" style="margin-top:34px">
@@ -404,7 +456,7 @@ ${pie(cfg, 4, total)}`);
 /** POST del miércoles: la guía que toca esta semana (datos/ig.json guias). */
 export function slideGuia(fecha, cfg, iconos) {
   const g = rotar(cfg.guias, fecha);
-  const items = g.items.map((it) => `<div class="item"><div><div class="nom">${esc(it.nombre)}</div>${it.detalle ? `<div class="det">${esc(it.detalle)}</div>` : ''}${it.codigo ? `<span class="codigo">${esc(it.codigo)}</span>` : ''}</div>${it.valor ? `<div class="val">${esc(it.valor)}</div>` : ''}</div>`).join('\n      ');
+  const items = g.items.map((it) => `<div class="item">${it.emoji ? `<span class="badge">${esc(it.emoji)}</span>` : ''}<div class="txt"><div class="nom">${esc(it.nombre)}</div>${it.detalle ? `<div class="det">${esc(it.detalle)}</div>` : ''}${it.codigo ? `<span class="codigo">${esc(it.codigo)}</span>` : ''}</div>${it.valor ? `<div class="val">${esc(it.valor)}</div>` : ''}</div>`).join('\n      ');
   const cuerpo = `${cabecera(g.titulo, g.subtitulo)}
 ${globo('Guía de la semana', 'Guardala para tenerla a mano.')}
 
@@ -421,14 +473,14 @@ ${globo('Guía de la semana', 'Guardala para tenerla a mano.')}
   <div style="height:18px"></div>
 ${bandaBoveda(cfg)}
 ${pie(cfg, 1, 1)}`;
-  return pagina(cuerpo, { figura: elegirFigura(fecha, 'guia').url });
+  return pagina(cuerpo, { figura: elegirFigura(fecha, 'guia').url, decor: iconosFondo(iconos) });
 }
 
 export function captionGuia(fecha, cfg) {
   const g = rotar(cfg.guias, fecha);
   const lineas = [`📘 Guía GW2 · ${g.titulo}`, '', g.intro];
   for (const it of g.items) {
-    lineas.push(`▸ ${it.nombre}${it.detalle ? ` (${it.detalle})` : ''}${it.valor ? `: ${it.valor}` : ''}${it.codigo ? ` ${it.codigo}` : ''}`);
+    lineas.push(`${it.emoji ?? '▸'} ${it.nombre}${it.detalle ? ` (${it.detalle})` : ''}${it.valor ? `: ${it.valor}` : ''}${it.codigo ? ` ${it.codigo}` : ''}`);
   }
   lineas.push('', `💡 ${g.consejo}`, '', '💾 Guardala para tenerla a mano.', '', `💰 ${cfg.boveda.nombre}: ${cfg.boveda.bajada} ${cfg.boveda.llamado}.`, '', cfg.hashtags.join(' '));
   return lineas.join('\n');
@@ -457,7 +509,8 @@ export function slideClan(fecha, cfg, clan, iconos) {
     const color = ['tur', 'amb', 'vio', 'tur'][i % 4];
     // La primera card es angosta para no quedar debajo de la figura.
     const ancho = i === 0 ? ' style="width:640px"' : '';
-    return `<div class="card evento ${color}"${ancho}><div class="dias">${esc(textoDias(r.dias))}</div><h3>${esc(r.titulo)}</h3>${generarChips(proximaVez(fecha, r.dias, r.hora, r.minuto))}</div>`;
+    const emoji = cfg.clan_emojis?.[r.id];
+    return `<div class="card evento ${color}"${ancho}><div class="ev">${emoji ? `<span class="badge chica">${esc(emoji)}</span>` : ''}<div><div class="dias">${esc(textoDias(r.dias))}</div><h3>${esc(r.titulo)}</h3></div></div>${generarChips(proximaVez(fecha, r.dias, r.hora, r.minuto))}</div>`;
   }).join('\n    ');
   const cuerpo = `${cabecera('Agenda del clan', 'Gato Negro · esta semana')}
 ${globo('¡Sumate con el clan!', 'Horarios en tu país.')}
@@ -471,43 +524,71 @@ ${globo('¡Sumate con el clan!', 'Horarios en tu país.')}
   </section>
   <div style="height:16px"></div>
 ${pie(cfg, 1, 1)}`;
-  return pagina(cuerpo, { figura: elegirFigura(fecha, 'clan').url });
+  return pagina(cuerpo, { figura: elegirFigura(fecha, 'clan').url, decor: iconosFondo(iconos) });
 }
 
 export function captionClan(fecha, cfg, clan) {
   const lineas = ['🐈‍⬛ Agenda del clan Gato Negro (hora 🇦🇷🇨🇱)', ''];
   for (const r of clan.recordatorios) {
-    lineas.push(`▸ ${r.titulo}: ${textoDias(r.dias).toLowerCase()} · ${String(r.hora).padStart(2, '0')}:${String(r.minuto).padStart(2, '0')}`);
+    lineas.push(`${cfg.clan_emojis?.[r.id] ?? '▸'} ${r.titulo}: ${textoDias(r.dias).toLowerCase()} · ${String(r.hora).padStart(2, '0')}:${String(r.minuto).padStart(2, '0')}`);
     if (r.texto) lineas.push(`   ${r.texto}`);
   }
   lineas.push('', `⚔️ MvM: ${generarTextoMvm(fecha)}`, '', '¿Querés sumarte? Escribinos por mensaje.', '', cfg.hashtags.join(' '));
   return lineas.join('\n');
 }
 
-/** POST del sábado: una función de La Bóveda por semana. */
+/** Puntos de una función: acepta texto suelto o { emoji, texto }. */
+export function puntosDe(f) {
+  return (f.puntos ?? []).map((p) => (typeof p === 'string' ? { emoji: '', texto: p } : p));
+}
+
+/** URL de un ícono de La Bóveda (sale de la app publicada; se ve igual que en la app). */
+function iconoBoveda(b, archivo) {
+  return archivo ? `${b.iconos_base ?? ''}${archivo}` : '';
+}
+
+/** POST del sábado: una función de La Bóveda por semana, con su ícono y la barra de secciones de la app. */
 export function slideBoveda(fecha, cfg) {
   const b = cfg.boveda;
   const f = rotar(b.funciones, fecha);
+  const secciones = b.secciones ?? [];
+  const sec = secciones.find((s) => s.id === f.seccion);
+  const icono = iconoBoveda(b, sec?.icono);
+  const puntos = puntosDe(f).map((p) => `<li>${p.emoji ? `<span class="badge chica">${esc(p.emoji)}</span>` : ''}<span>${esc(p.texto)}</span></li>`).join('\n        ');
+  const nav = secciones.map((s) => `<div class="nav-i${s.id === f.seccion ? ' activa' : ''}"><img src="${esc(iconoBoveda(b, s.icono))}" alt=""><span>${esc(s.nombre)}</span></div>`).join('\n          ');
   const cuerpo = `${cabecera(b.nombre, 'Tu cuenta de GW2 en un vistazo')}
 ${globo('¿Ya la probaste?', 'Esta semana te muestro…')}
 
-  <section class="panel destacada llena" style="margin-top:270px">
-    <div class="reparte">
+  <section class="panel feat" style="margin-top:150px; width:640px">
+    <div class="feat-top">
+      ${icono ? `<span class="halo"><img src="${esc(icono)}" alt=""></span>` : ''}
       <div>
         <div class="etq">FUNCIÓN DE LA SEMANA</div>
         <h3 class="serif">${esc(f.nombre)}</h3>
         <p class="baj">${esc(f.bajada)}</p>
       </div>
+    </div>
+    <span class="sello">¡GRATIS!</span>
+  </section>
+  <section class="panel destacada llena" style="margin-top:18px">
+    <div class="reparte">
       <ul class="puntos">
-        ${f.puntos.map((p) => `<li>${esc(p)}</li>`).join('\n        ')}
+        ${puntos}
       </ul>
+      ${nav ? `<div>
+        <div class="etq">TODO ESTO EN ${esc(b.nombre.toUpperCase())}</div>
+        <div class="nav-iconos">
+          ${nav}
+        </div>
+      </div>` : ''}
     </div>
   </section>
 
   <div style="height:18px"></div>
 ${bandaBoveda(cfg)}
 ${pie(cfg, 1, 1)}`;
-  return pagina(cuerpo, { figura: elegirFigura(fecha, 'boveda').url });
+  const decor = secciones.filter((s) => s.id !== f.seccion).map((s) => iconoBoveda(b, s.icono));
+  return pagina(cuerpo, { figura: elegirFigura(fecha, 'boveda').url, decor });
 }
 
 export function captionBoveda(fecha, cfg) {
@@ -517,7 +598,7 @@ export function captionBoveda(fecha, cfg) {
     `💰 ${b.nombre} · ${f.nombre}`,
     '',
     f.bajada,
-    ...f.puntos.map((p) => `▸ ${p}`),
+    ...puntosDe(f).map((p) => `${p.emoji || '▸'} ${p.texto}`),
     '',
     `Gratis, desde el navegador: ${b.url}`,
     `🔗 ${b.llamado}.`,
