@@ -1,23 +1,23 @@
 {
   "tipo": "historia",
   "formato": "historia",
-  "clave": "ig-historia:2026-12-31",
+  "clave": "ig-historia:2027-01-01",
   "slides": 1,
   "ancho": 1080,
   "alto": 1920,
-  "figura": "shiruvana/cuerpo-presenta",
-  "generado": "2026-12-31T06:38:28.951Z",
+  "figura": "local/local-festeja",
+  "generado": "2027-01-01T07:06:17.614Z",
   "toca": true,
   "fractales": {
     "t4": [
-      "Urban Battleground",
-      "Uncategorized",
-      "Chaos"
+      "Nightmare",
+      "Snowblind",
+      "Volcanic"
     ],
     "recs": [
-      15,
-      48,
-      60
+      2,
+      37,
+      53
     ]
   }
 }
