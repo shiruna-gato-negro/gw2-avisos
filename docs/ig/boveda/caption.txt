@@ -1,9 +1,9 @@
 💰 La Bóveda · Cartera
 
 Tus monedas del juego, ordenadas.
-▸ Oro, karma y monedas de cada modo
-▸ Indicadores por color para leerlo rápido
-▸ Se actualiza con tu API key
+🪙 Oro, karma y monedas de cada modo
+🎨 Indicadores por color para leerlo rápido
+🔄 Se actualiza con tu API key
 
 Gratis, desde el navegador: pablosnchz.github.io/gw2-wallet-ligero/#/welcome
 🔗 Link en la bio.
