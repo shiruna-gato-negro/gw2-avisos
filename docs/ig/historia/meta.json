@@ -1,23 +1,23 @@
 {
   "tipo": "historia",
   "formato": "historia",
-  "clave": "ig-historia:2027-01-01",
+  "clave": "ig-historia:2027-01-02",
   "slides": 1,
   "ancho": 1080,
   "alto": 1920,
-  "figura": "local/local-festeja",
-  "generado": "2027-01-01T07:06:17.614Z",
+  "figura": "shiruvana/cuerpo-saluda",
+  "generado": "2027-01-02T06:37:31.128Z",
   "toca": true,
   "fractales": {
     "t4": [
-      "Nightmare",
-      "Snowblind",
-      "Volcanic"
+      "Uncategorized",
+      "Aetherblade",
+      "Thaumanova Reactor"
     ],
     "recs": [
-      2,
-      37,
-      53
+      6,
+      28,
+      61
     ]
   }
 }
